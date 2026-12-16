@@ -49,6 +49,7 @@ date -s '2026-12-16 12:00:00' && hwclock -w -u
 | `mc` | Midnight Commander; `mcedit`, `mcview` |
 | `nano` | редактор |
 | `htop` | процеси, пам'ять |
+| `wavplay файл.wav` | програє WAV (8/16 біт, моно/стерео, 8000–22050 Гц); `-r 8000 файл.raw` — сирі 8 біт моно |
 | `jinfo` | звіт про залізо в `/tmp/jinfo.txt` і `JINFO.TXT` на картці |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |
 

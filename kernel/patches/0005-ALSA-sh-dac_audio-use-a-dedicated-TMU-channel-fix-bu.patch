@@ -1,0 +1,360 @@
+From 2b1b3a210f85c89c078c28a13b86c825dff86427 Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Wed, 16 Dec 2026 16:50:11 +0200
+Subject: [PATCH] ALSA: sh: dac_audio: use a dedicated TMU channel, fix buffer
+ wrap
+
+On a 133 MHz SH7709A (HP Jornada 690) playing anything locks the machine
+up: the driver arms an hrtimer for every sample (8000/s), and an hrtimer
+expiry with the clockevent reprogramming and the period bookkeeping takes
+longer than the 125 us between samples, so the timer interrupt never
+catches up. What little gets to the DAC comes out as noise.
+
+Let platforms hand over a spare TMU channel (MEM 0 = channel registers,
+MEM 1 = TSTR, IRQ 0 = its underflow interrupt). The channel reloads by
+itself and the handler only writes one sample, which the CPU keeps up
+with. With a TMU channel the driver also offers 11025, 16000 and 22050 Hz.
+Without these resources the driver keeps using the hrtimer at 8 kHz.
+
+The interrupt latency still varies by tens of microseconds from sample
+to sample, which the unfiltered DAC turns into an audible rasp (a tone
+written with interrupts off and exact timing sounds clean). Write each
+sample a fixed time after the underflow (module parameter hold_us, 30 us
+by default, 0 = off; it costs CPU time while playing);
+samples that are already later than that, mostly the ones behind the
+system tick, still go out as soon as possible.
+
+hp6xx: give TMU channel 2 to the DAC (0 and 1 are the clockevent and the
+clocksource).
+
+Also fix the ring buffer: it wrapped one byte early (buffer_size - 1),
+and snd_pcm_period_elapsed() ran before the wrap, so .pointer could
+report buffer_size ("invalid position: pos = 32768").
+---
+ arch/sh/boards/mach-hp6xx/setup.c |  12 ++
+ sound/sh/sh_dac_audio.c           | 209 ++++++++++++++++++++++++++----
+ 2 files changed, 194 insertions(+), 27 deletions(-)
+
+diff --git a/arch/sh/boards/mach-hp6xx/setup.c b/arch/sh/boards/mach-hp6xx/setup.c
+index c697b8e1f..12a6b393d 100644
+--- a/arch/sh/boards/mach-hp6xx/setup.c
++++ b/arch/sh/boards/mach-hp6xx/setup.c
+@@ -129,9 +129,21 @@ static struct dac_audio_pdata dac_audio_platform_data = {
+ 	.stop			= dac_audio_stop,
+ };
+ 
++/*
++ * TMU channel 2 is free (0 and 1 are the clockevent and clocksource): give it
++ * to the DAC driver, which needs an interrupt for every sample.
++ */
++static struct resource dac_audio_resources[] = {
++	DEFINE_RES_MEM(0xfffffeac, 0xc),	/* TMU2: TCOR, TCNT, TCR */
++	DEFINE_RES_MEM(0xfffffe92, 0x1),	/* TSTR */
++	DEFINE_RES_IRQ(evt2irq(0x440)),		/* TUNI2 */
++};
++
+ static struct platform_device dac_audio_device = {
+ 	.name		= "dac_audio",
+ 	.id		= -1,
++	.num_resources	= ARRAY_SIZE(dac_audio_resources),
++	.resource	= dac_audio_resources,
+ 	.dev		= {
+ 		.platform_data	= &dac_audio_platform_data,
+ 	}
+diff --git a/sound/sh/sh_dac_audio.c b/sound/sh/sh_dac_audio.c
+index 2d9a2d5b8..bc9a03814 100644
+--- a/sound/sh/sh_dac_audio.c
++++ b/sound/sh/sh_dac_audio.c
+@@ -7,6 +7,7 @@
+  * Based on sh_dac_audio.c (Copyright (C) 2004, 2005 by Andriy Skulysh)
+  */
+ 
++#include <linux/clk.h>
+ #include <linux/hrtimer.h>
+ #include <linux/interrupt.h>
+ #include <linux/io.h>
+@@ -33,6 +34,10 @@ module_param(index, int, 0444);
+ MODULE_PARM_DESC(index, "Index value for SuperH DAC audio.");
+ module_param(id, charp, 0444);
+ MODULE_PARM_DESC(id, "ID string for SuperH DAC audio.");
++static unsigned int hold_us = 30;
++module_param(hold_us, uint, 0644);
++MODULE_PARM_DESC(hold_us, "With a TMU channel: write each sample this long after the timer tick, "
++		 "absorbing interrupt latency jitter (less rasp, costs CPU while playing; 0 = off).");
+ 
+ /* main struct */
+ struct snd_sh_dac {
+@@ -41,6 +46,20 @@ struct snd_sh_dac {
+ 	struct hrtimer hrtimer;
+ 	ktime_t wakeups_per_second;
+ 
++	/*
++	 * Optional dedicated TMU channel. One hrtimer expiry per sample costs
++	 * more than the 125 us between samples on a 133 MHz SH3, so the timer
++	 * interrupt can never catch up and the machine locks up. A free-running
++	 * TMU channel with a minimal handler keeps up easily.
++	 */
++	void __iomem *tmu;		/* TCOR, TCNT, TCR of the channel */
++	void __iomem *tstr;		/* shared timer start register */
++	u8 tstr_bit;
++	int tmu_irq;
++	u32 tmu_period;
++	unsigned long tmu_clock;	/* TMU input clock, Hz */
++	u32 tmu_hold;			/* TCNT to wait for before the write */
++
+ 	int rate;
+ 	int empty;
+ 	char *data_buffer, *buffer_begin, *buffer_end;
+@@ -50,15 +69,48 @@ struct snd_sh_dac {
+ };
+ 
+ 
++#define TMU_TCOR	0x0
++#define TMU_TCNT	0x4
++#define TMU_TCR		0x8
++#define TMU_TCR_UNF	0x0100
++#define TMU_TCR_UNIE	0x0020		/* TPSC = 0: count at Pclk/4 */
++
++static void dac_audio_tmu_run(struct snd_sh_dac *chip, bool run)
++{
++	unsigned long flags;
++	u8 tstr;
++
++	/* TSTR is shared with the clocksource/clockevent channels */
++	local_irq_save(flags);
++	tstr = ioread8(chip->tstr);
++	if (run) {
++		iowrite8(tstr & ~chip->tstr_bit, chip->tstr);
++		iowrite32(chip->tmu_period, chip->tmu + TMU_TCOR);
++		iowrite32(chip->tmu_period, chip->tmu + TMU_TCNT);
++		iowrite16(TMU_TCR_UNIE, chip->tmu + TMU_TCR);
++		iowrite8(tstr | chip->tstr_bit, chip->tstr);
++	} else {
++		iowrite8(tstr & ~chip->tstr_bit, chip->tstr);
++		iowrite16(0, chip->tmu + TMU_TCR);
++	}
++	local_irq_restore(flags);
++}
++
+ static void dac_audio_start_timer(struct snd_sh_dac *chip)
+ {
+-	hrtimer_start(&chip->hrtimer, chip->wakeups_per_second,
+-		      HRTIMER_MODE_REL);
++	if (chip->tmu)
++		dac_audio_tmu_run(chip, true);
++	else
++		hrtimer_start(&chip->hrtimer, chip->wakeups_per_second,
++			      HRTIMER_MODE_REL);
+ }
+ 
+ static void dac_audio_stop_timer(struct snd_sh_dac *chip)
+ {
+-	hrtimer_cancel(&chip->hrtimer);
++	if (chip->tmu)
++		dac_audio_tmu_run(chip, false);
++	else
++		hrtimer_cancel(&chip->hrtimer);
+ }
+ 
+ static void dac_audio_reset(struct snd_sh_dac *chip)
+@@ -83,9 +135,10 @@ static const struct snd_pcm_hardware snd_sh_dac_pcm_hw = {
+ 					SNDRV_PCM_INFO_INTERLEAVED |
+ 					SNDRV_PCM_INFO_HALF_DUPLEX),
+ 	.formats		= SNDRV_PCM_FMTBIT_U8,
+-	.rates			= SNDRV_PCM_RATE_8000,
++	.rates			= SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
++				  SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050,
+ 	.rate_min		= 8000,
+-	.rate_max		= 8000,
++	.rate_max		= 22050,
+ 	.channels_min		= 1,
+ 	.channels_max		= 1,
+ 	.buffer_bytes_max	= (48*1024),
+@@ -101,6 +154,11 @@ static int snd_sh_dac_pcm_open(struct snd_pcm_substream *substream)
+ 	struct snd_pcm_runtime *runtime = substream->runtime;
+ 
+ 	runtime->hw = snd_sh_dac_pcm_hw;
++	if (!chip->tmu) {
++		/* one hrtimer per sample: 8 kHz is already more than enough */
++		runtime->hw.rates = SNDRV_PCM_RATE_8000;
++		runtime->hw.rate_max = 8000;
++	}
+ 
+ 	chip->substream = substream;
+ 	chip->buffer_begin = chip->buffer_end = chip->data_buffer;
+@@ -130,6 +188,16 @@ static int snd_sh_dac_pcm_prepare(struct snd_pcm_substream *substream)
+ 	struct snd_pcm_runtime *runtime = chip->substream->runtime;
+ 
+ 	chip->buffer_size = runtime->buffer_size;
++	chip->rate = runtime->rate;
++	dac_audio_set_rate(chip);
++	if (chip->tmu) {
++		u32 tick_ns = 1000000000 / chip->tmu_clock;
++		/* keep 15 us of the sample period for the write and the bookkeeping */
++		u32 hold_ns = min(hold_us * 1000, 1000000000u / chip->rate - 15000u);
++
++		chip->tmu_period = DIV_ROUND_CLOSEST(chip->tmu_clock, chip->rate) - 1;
++		chip->tmu_hold = chip->tmu_period - hold_ns / tick_ns;
++	}
+ 	memset(chip->data_buffer, 0, chip->pdata->buffer_size);
+ 
+ 	return 0;
+@@ -259,39 +327,120 @@ static int snd_sh_dac_dev_free(struct snd_device *device)
+ 	return snd_sh_dac_free(chip);
+ }
+ 
++/* Output one sample; returns true while there is more to play. */
++static bool sh_dac_audio_play_sample(struct snd_sh_dac *chip)
++{
++	struct snd_pcm_runtime *runtime;
++	ssize_t b_ps;
++
++	if (chip->empty || !chip->substream)
++		return false;
++
++	runtime = chip->substream->runtime;
++	b_ps = frames_to_bytes(runtime, runtime->period_size);
++
++	sh_dac_output(*chip->buffer_begin, chip->pdata->channel);
++	chip->buffer_begin++;
++	if (chip->buffer_begin == (chip->data_buffer + chip->buffer_size))
++		chip->buffer_begin = chip->data_buffer;
++
++	if (chip->buffer_begin == chip->buffer_end)
++		chip->empty = 1;
++
++	/* after the wrap: .pointer must never report buffer_size */
++	chip->processed++;
++	if (chip->processed >= b_ps) {
++		chip->processed -= b_ps;
++		snd_pcm_period_elapsed(chip->substream);
++	}
++
++	return !chip->empty;
++}
++
+ static enum hrtimer_restart sh_dac_audio_timer(struct hrtimer *handle)
+ {
+ 	struct snd_sh_dac *chip = container_of(handle, struct snd_sh_dac,
+ 					       hrtimer);
+-	struct snd_pcm_runtime *runtime = chip->substream->runtime;
+-	ssize_t b_ps = frames_to_bytes(runtime, runtime->period_size);
+ 
+-	if (!chip->empty) {
+-		sh_dac_output(*chip->buffer_begin, chip->pdata->channel);
+-		chip->buffer_begin++;
+-
+-		chip->processed++;
+-		if (chip->processed >= b_ps) {
+-			chip->processed -= b_ps;
+-			snd_pcm_period_elapsed(chip->substream);
+-		}
+-
+-		if (chip->buffer_begin == (chip->data_buffer +
+-					   chip->buffer_size - 1))
+-			chip->buffer_begin = chip->data_buffer;
+-
+-		if (chip->buffer_begin == chip->buffer_end)
+-			chip->empty = 1;
+-
+-	}
+-
+-	if (!chip->empty)
++	if (sh_dac_audio_play_sample(chip))
+ 		hrtimer_start(&chip->hrtimer, chip->wakeups_per_second,
+ 			      HRTIMER_MODE_REL);
+ 
+ 	return HRTIMER_NORESTART;
+ }
+ 
++static irqreturn_t sh_dac_audio_tmu_irq(int irq, void *dev_id)
++{
++	struct snd_sh_dac *chip = dev_id;
++
++	iowrite16(ioread16(chip->tmu + TMU_TCR) & ~TMU_TCR_UNF,
++		  chip->tmu + TMU_TCR);
++
++	/*
++	 * The interrupt latency varies from sample to sample (other handlers,
++	 * cache misses), and that jitter is clearly audible on the unfiltered
++	 * DAC. Write each sample a fixed time after the underflow instead;
++	 * only samples already later than that go out as soon as possible.
++	 */
++	while (ioread32(chip->tmu + TMU_TCNT) > chip->tmu_hold &&
++	       !(ioread16(chip->tmu + TMU_TCR) & TMU_TCR_UNF))
++		;
++
++	if (!sh_dac_audio_play_sample(chip))
++		dac_audio_tmu_run(chip, false);
++
++	return IRQ_HANDLED;
++}
++
++/*
++ * A platform may hand over a spare TMU channel: MEM 0 = the channel's
++ * TCOR/TCNT/TCR, MEM 1 = TSTR, IRQ 0 = the channel's underflow interrupt.
++ * On SH-3 the channels follow TSTR (at TOCR + 2) every 12 bytes, which gives
++ * the channel's start bit. The registers are shared with the TMU driver, so
++ * the regions are mapped but not requested.
++ */
++static int sh_dac_audio_setup_tmu(struct snd_sh_dac *chip,
++				  struct platform_device *pdev)
++{
++	struct resource *chan, *tstr;
++	struct clk *clk;
++	unsigned long rate;
++	int irq, err;
++
++	chan = platform_get_resource(pdev, IORESOURCE_MEM, 0);
++	tstr = platform_get_resource(pdev, IORESOURCE_MEM, 1);
++	irq = platform_get_irq_optional(pdev, 0);
++	if (!chan || !tstr || irq < 0)
++		return 0;		/* no TMU channel: use the hrtimer */
++
++	clk = clk_get(&pdev->dev, "peripheral_clk");
++	if (IS_ERR(clk))
++		return PTR_ERR(clk);
++	rate = clk_get_rate(clk);
++	clk_put(clk);
++
++	chip->tmu = devm_ioremap(&pdev->dev, chan->start, resource_size(chan));
++	chip->tstr = devm_ioremap(&pdev->dev, tstr->start, 1);
++	if (!chip->tmu || !chip->tstr)
++		return -ENOMEM;
++	chip->tstr_bit = BIT((chan->start - (tstr->start + 2)) / 12);
++	chip->tmu_clock = rate / 4;
++	chip->tmu_period = DIV_ROUND_CLOSEST(chip->tmu_clock, chip->rate) - 1;
++	chip->tmu_irq = irq;
++
++	dac_audio_tmu_run(chip, false);
++	err = devm_request_irq(&pdev->dev, irq, sh_dac_audio_tmu_irq, 0,
++			       "sh_dac_audio", chip);
++	if (err) {
++		chip->tmu = NULL;
++		return err;
++	}
++
++	dev_info(&pdev->dev, "using TMU channel at %pa, irq %d, %lu Hz clock\n",
++		 &chan->start, irq, chip->tmu_clock);
++	return 0;
++}
++
+ /* create  --  chip-specific constructor for the cards components */
+ static int snd_sh_dac_create(struct snd_card *card,
+ 			     struct platform_device *devptr,
+@@ -320,6 +469,12 @@ static int snd_sh_dac_create(struct snd_card *card,
+ 
+ 	chip->pdata = devptr->dev.platform_data;
+ 
++	err = sh_dac_audio_setup_tmu(chip, devptr);
++	if (err) {
++		kfree(chip);
++		return err;
++	}
++
+ 	chip->data_buffer = kmalloc(chip->pdata->buffer_size, GFP_KERNEL);
+ 	if (chip->data_buffer == NULL) {
+ 		kfree(chip);
+-- 
+2.56.1
+

@@ -33,6 +33,8 @@ stage_rootfs() {
 	"$T-strip" -o "$R/usr/bin/dropbearmulti" "$PKG/usr/bin/dropbearmulti"
 	for b in dropbear dbclient dropbearkey scp ssh; do ln -sf dropbearmulti "$R/usr/bin/$b"; done
 	"$T-strip" -o "$R/usr/libexec/sftp-server" "$PKG/usr/libexec/sftp-server"
+	# our own small programs (src/)
+	"$T-gcc" -Os -m3 -Wall -s -o "$R/usr/bin/wavplay" "$TOP/src/wavplay.c"
 	cp -a "$PKG/usr/share/mc" "$R/usr/share/"
 	cp -a "$PKG/usr/libexec/mc" "$R/usr/libexec/"
 	cp -a "$PKG/etc/mc" "$R/etc/"
