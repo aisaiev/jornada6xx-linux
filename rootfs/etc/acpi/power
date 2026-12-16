@@ -1,0 +1,12 @@
+#!/bin/sh
+# Power button: screen and backlight off, press again to turn them on.
+# (Suspend to RAM does not work on the Jornada 6xx yet.)
+bl=/sys/class/backlight/hp680-bl/bl_power
+fb=/sys/class/graphics/fb0/blank
+if [ "$(cat $bl)" = 0 ]; then
+	echo 1 > $fb
+	echo 4 > $bl
+else
+	echo 0 > $bl
+	echo 0 > $fb
+fi

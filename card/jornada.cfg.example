@@ -4,3 +4,5 @@ IP=192.168.1.90/24
 GATEWAY=192.168.1.1
 DNS=192.168.1.1
 HOSTNAME=jornada
+# Backlight level 1..255 (Fn + - and Fn + = change it). Without it Linux keeps the Windows CE level.
+#BRIGHTNESS=64

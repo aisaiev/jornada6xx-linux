@@ -1,0 +1,116 @@
+From 419ca091cced0da752fdafb8360df606b64445ee Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Wed, 16 Dec 2026 19:07:20 +0200
+Subject: [PATCH] sh: hp6xx: report the power button as KEY_POWER, keep the
+ backlight level
+
+hp6xx_apm: the power button handler only queued an APM suspend
+"if (!APM_DISABLED)", but APM_DISABLED is the APM BIOS flag constant
+0x01 from <uapi/linux/apm_bios.h>, so the button never did anything.
+Queuing the suspend would not help either: suspend to RAM hangs these
+machines in the late/noirq device phase. Report the button as KEY_POWER
+on its own input device instead and let user space decide (blank the
+screen, shut down, ...). The button bounces, so presses within 300 ms
+of the previous one are ignored.
+
+hp680_bl: start with the brightness the boot loader (Windows CE) left
+in DADR0 instead of a fixed, very dim level 10.
+---
+ arch/sh/boards/mach-hp6xx/hp6xx_apm.c | 36 +++++++++++++++++++++++++--
+ drivers/video/backlight/hp680_bl.c    |  4 +++
+ 2 files changed, 38 insertions(+), 2 deletions(-)
+
+diff --git a/arch/sh/boards/mach-hp6xx/hp6xx_apm.c b/arch/sh/boards/mach-hp6xx/hp6xx_apm.c
+index e5c4c7d34..03e80d874 100644
+--- a/arch/sh/boards/mach-hp6xx/hp6xx_apm.c
++++ b/arch/sh/boards/mach-hp6xx/hp6xx_apm.c
+@@ -9,6 +9,8 @@
+ #include <linux/kernel.h>
+ #include <linux/init.h>
+ #include <linux/interrupt.h>
++#include <linux/input.h>
++#include <linux/jiffies.h>
+ #include <linux/apm-emulation.h>
+ #include <linux/io.h>
+ #include <asm/adc.h>
+@@ -71,10 +73,25 @@ static void hp6x0_apm_get_power_status(struct apm_power_info *info)
+ 	}
+ }
+ 
++static struct input_dev *hp6x0_pwr_input;
++static unsigned long hp6x0_pwr_last;
++
++/*
++ * The power button raises IRQ0. Report it as KEY_POWER and let user space
++ * decide what to do: suspend to RAM does not work on these machines yet.
++ * The button bounces, so ignore presses closer than 300 ms to the last one.
++ */
+ static irqreturn_t hp6x0_apm_interrupt(int irq, void *dev)
+ {
+-	if (!APM_DISABLED)
+-		apm_queue_event(APM_USER_SUSPEND);
++	if (hp6x0_pwr_last &&
++	    time_before(jiffies, hp6x0_pwr_last + msecs_to_jiffies(300)))
++		return IRQ_HANDLED;
++	hp6x0_pwr_last = jiffies;
++
++	input_report_key(hp6x0_pwr_input, KEY_POWER, 1);
++	input_sync(hp6x0_pwr_input);
++	input_report_key(hp6x0_pwr_input, KEY_POWER, 0);
++	input_sync(hp6x0_pwr_input);
+ 
+ 	return IRQ_HANDLED;
+ }
+@@ -83,11 +100,25 @@ static int __init hp6x0_apm_init(void)
+ {
+ 	int ret;
+ 
++	hp6x0_pwr_input = input_allocate_device();
++	if (!hp6x0_pwr_input)
++		return -ENOMEM;
++	hp6x0_pwr_input->name = "hp6xx power button";
++	hp6x0_pwr_input->phys = "hp6xx/input1";
++	hp6x0_pwr_input->id.bustype = BUS_HOST;
++	input_set_capability(hp6x0_pwr_input, EV_KEY, KEY_POWER);
++	ret = input_register_device(hp6x0_pwr_input);
++	if (ret) {
++		input_free_device(hp6x0_pwr_input);
++		return ret;
++	}
++
+ 	ret = request_irq(HP680_BTN_IRQ, hp6x0_apm_interrupt,
+ 			  0, MODNAME, NULL);
+ 	if (unlikely(ret < 0)) {
+ 		printk(KERN_ERR MODNAME ": IRQ %d request failed\n",
+ 		       HP680_BTN_IRQ);
++		input_unregister_device(hp6x0_pwr_input);
+ 		return ret;
+ 	}
+ 
+@@ -99,6 +130,7 @@ static int __init hp6x0_apm_init(void)
+ static void __exit hp6x0_apm_exit(void)
+ {
+ 	free_irq(HP680_BTN_IRQ, 0);
++	input_unregister_device(hp6x0_pwr_input);
+ }
+ 
+ module_init(hp6x0_apm_init);
+diff --git a/drivers/video/backlight/hp680_bl.c b/drivers/video/backlight/hp680_bl.c
+index d8c2e4ada..bab969e9b 100644
+--- a/drivers/video/backlight/hp680_bl.c
++++ b/drivers/video/backlight/hp680_bl.c
+@@ -112,7 +112,11 @@ static int hp680bl_probe(struct platform_device *pdev)
+ 
+ 	platform_set_drvdata(pdev, bd);
+ 
++	/* keep the brightness the boot loader (Windows CE) has set */
+ 	bd->props.brightness = HP680_DEFAULT_INTENSITY;
++	if (__raw_readb(DACR) & DACR_DAOE0)
++		bd->props.brightness = (255 - __raw_readb(DADR0)) ?:
++				       HP680_DEFAULT_INTENSITY;
+ 	hp680bl_send_intensity(bd);
+ 
+ 	return 0;
+-- 
+2.56.1
+

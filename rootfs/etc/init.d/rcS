@@ -9,6 +9,10 @@ mount -t tmpfs -o size=1m,mode=755 tmpfs /run
 hostname -F /etc/hostname
 dmesg -n 4
 /etc/init.d/network
+# backlight level from the card (BRIGHTNESS=1..255), else keep the one Windows CE set
+b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^BRIGHTNESS=\([0-9]\{1,3\}\)$/\1/p')
+[ -n "$b" ] && bright "$b"
+acpid  # power button, Fn + - and = -> /etc/acpi
 echo
 echo "=== Jornada 6xx rootfs ($(uname -r)) ==="
 echo "root: $(grep ' / ' /proc/mounts | cut -d' ' -f1,3)   CF: /mnt/cf"

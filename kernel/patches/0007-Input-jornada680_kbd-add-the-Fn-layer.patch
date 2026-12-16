@@ -1,0 +1,101 @@
+From b2bba2a53b91a160336cf78327cb68e39fd5cca9 Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Wed, 16 Dec 2026 19:21:34 +0200
+Subject: [PATCH] Input: jornada680_kbd: add the Fn layer
+
+The Fn key was reported as KEY_HANJA and did nothing. Report it as KEY_FN
+and, while it is held, turn the arrows into what is printed on them
+(PgUp, PgDn, Home, End) and - and = into KEY_BRIGHTNESSDOWN/UP: the
+machine has no backlight keys. The code reported on press is remembered
+per scancode, so the release matches it even if Fn was let go first.
+
+While at it, skip scancodes past the end of the keymap: the scan covers
+18 * 8 = 144 positions, the keymap only 143.
+---
+ drivers/input/keyboard/jornada680_kbd.c | 45 ++++++++++++++++++++++---
+ 1 file changed, 41 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/input/keyboard/jornada680_kbd.c b/drivers/input/keyboard/jornada680_kbd.c
+index 8b7efd25b..227320190 100644
+--- a/drivers/input/keyboard/jornada680_kbd.c
++++ b/drivers/input/keyboard/jornada680_kbd.c
+@@ -45,7 +45,7 @@ static const unsigned short jornada_scancodes[] = {
+ /* PTD5 */	KEY_SLASH, KEY_APOSTROPHE, KEY_ENTER, 0, KEY_Z, 0, 0, 0,				/*  17 -> 24  */
+ 		KEY_X, KEY_C, KEY_V, KEY_DOT, KEY_COMMA, KEY_M, KEY_B, KEY_N,				/*  25 -> 32  */
+ /* PTD7 */	KEY_KP2, KEY_KP6, KEY_KP3, 0, 0, 0, 0, 0,						/*  33 -> 40  */
+-		KEY_F10, KEY_RO, KEY_F9, KEY_KP4, KEY_NUMLOCK, KEY_SCROLLLOCK, KEY_LEFTALT, KEY_HANJA,	/*  41 -> 48  */
++		KEY_F10, KEY_RO, KEY_F9, KEY_KP4, KEY_NUMLOCK, KEY_SCROLLLOCK, KEY_LEFTALT, KEY_FN,	/*  41 -> 48  */
+ /* PTE0 */	KEY_KATAKANA, KEY_KP0, KEY_GRAVE, 0, KEY_LEFTMETA, 0, 0, 0,				/*  49 -> 56  */
+ 		KEY_LEFTCTRL, KEY_HIRAGANA, KEY_SPACE, KEY_KPDOT, KEY_SLASH, 249, 0, 0,		/*  57 -> 64  */
+ /* PTE1 */	KEY_SEMICOLON, KEY_RIGHTBRACE, KEY_BACKSLASH, 0, KEY_A, 0, 0, 0,			/*  65 -> 72  */
+@@ -68,8 +68,31 @@ struct jornadakbd {
+ 	unsigned char length;
+ 	unsigned char old_scan[JORNADA_SCAN_SIZE];
+ 	unsigned char new_scan[JORNADA_SCAN_SIZE];
++	bool fn;			/* Fn is held */
++	/* the code reported on press, so the release matches it even if Fn changed */
++	unsigned short down[ARRAY_SIZE(jornada_scancodes)];
+ };
+ 
++/* Fn layer: what is printed on the keys, plus the backlight on Fn + - and = */
++static const unsigned short jornada_fn_keys[][2] = {
++	{ KEY_KP8,	KEY_PAGEUP },
++	{ KEY_KP2,	KEY_PAGEDOWN },
++	{ KEY_KP4,	KEY_HOME },
++	{ KEY_KP6,	KEY_END },
++	{ KEY_MINUS,	KEY_BRIGHTNESSDOWN },
++	{ KEY_EQUAL,	KEY_BRIGHTNESSUP },
++};
++
++static unsigned short jornada_fn_key(unsigned short key)
++{
++	unsigned int i;
++
++	for (i = 0; i < ARRAY_SIZE(jornada_fn_keys); i++)
++		if (jornada_fn_keys[i][0] == key)
++			return jornada_fn_keys[i][1];
++	return key;
++}
++
+ static void jornada_parse_kbd(struct jornadakbd *jornadakbd)
+ {
+ 	struct input_dev *input_dev = jornadakbd->input;
+@@ -89,11 +112,23 @@ static void jornada_parse_kbd(struct jornadakbd *jornadakbd)
+ 			unsigned int bit = 1 << j;
+ 			if (xor & bit) {
+ 				unsigned int scancode = (i << 3) + j;
++				bool pressed = !(new & bit);
++				unsigned short key = keymap[scancode];
++
++				if (scancode >= ARRAY_SIZE(jornadakbd->down))
++					continue;
++				if (key == KEY_FN)
++					jornadakbd->fn = pressed;
++				if (pressed) {
++					if (jornadakbd->fn)
++						key = jornada_fn_key(key);
++					jornadakbd->down[scancode] = key;
++				} else {
++					key = jornadakbd->down[scancode];
++				}
+ 				input_event(input_dev,
+ 					    EV_MSC, MSC_SCAN, scancode);
+-				input_report_key(input_dev,
+-						 keymap[scancode],
+-						 !(new & bit));
++				input_report_key(input_dev, key, pressed);
+ 				sync_me = 1;
+ 			}
+ 		}
+@@ -209,6 +244,8 @@ static int jornada680kbd_probe(struct platform_device *pdev)
+ 	for (i = 0; i < 128; i++)
+ 		if (jornadakbd->keymap[i])
+ 			__set_bit(jornadakbd->keymap[i], input_dev->keybit);
++	for (i = 0; i < ARRAY_SIZE(jornada_fn_keys); i++)
++		__set_bit(jornada_fn_keys[i][1], input_dev->keybit);
+ 	__clear_bit(KEY_RESERVED, input_dev->keybit);
+ 
+ 	input_set_capability(input_dev, EV_MSC, MSC_SCAN);
+-- 
+2.56.1
+

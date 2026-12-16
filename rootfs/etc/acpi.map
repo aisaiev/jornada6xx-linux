@@ -1,0 +1,4 @@
+# BusyBox acpid: input event -> event name (type, type code, key, key code, value, name)
+EV_KEY 01 KEY_POWER          116 1 PWRF
+EV_KEY 01 KEY_BRIGHTNESSDOWN 224 1 BRTDN
+EV_KEY 01 KEY_BRIGHTNESSUP   225 1 BRTUP
