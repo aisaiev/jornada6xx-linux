@@ -1,0 +1,31 @@
+#!/bin/sh
+# initramfs /init for HP Jornada 6xx: boot \rootfs.img from the CF card if present.
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+
+fallback() {
+	echo "init: $1 - staying in initramfs (BusyBox shell)"
+	umount /mnt/cf 2>/dev/null
+	exec /sbin/init
+}
+
+grep -qw noroot /proc/cmdline && fallback "noroot given"
+
+echo "init: waiting for CF card..."
+i=0
+while [ ! -b /dev/sda1 ] && [ $i -lt 50 ]; do sleep 0.2; i=$((i+1)); done
+[ -b /dev/sda1 ] || fallback "no /dev/sda1"
+
+mkdir -p /mnt/cf /newroot
+mount -t vfat -o noatime /dev/sda1 /mnt/cf || fallback "cannot mount sda1"
+[ -f /mnt/cf/rootfs.img ] || fallback "no rootfs.img on CF"
+mount -t ext4 -o loop,noatime /mnt/cf/rootfs.img /newroot || fallback "cannot mount rootfs.img"
+[ -x /newroot/sbin/init ] || { umount /newroot; fallback "rootfs.img has no /sbin/init"; }
+
+echo "init: switching to rootfs.img"
+mkdir -p /newroot/mnt/cf
+mount --move /mnt/cf /newroot/mnt/cf
+mount --move /dev /newroot/dev
+umount /proc /sys
+exec switch_root /newroot /sbin/init

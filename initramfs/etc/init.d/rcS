@@ -1,0 +1,15 @@
+#!/bin/sh
+# Rescue shell setup, used only when /init stays in the initramfs
+# (no CF card, no rootfs.img, or "noroot" on the kernel command line).
+mount -t proc proc /proc 2>/dev/null
+mount -t sysfs sysfs /sys 2>/dev/null
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/pts && mount -t devpts devpts /dev/pts 2>/dev/null
+mount -t tmpfs tmpfs /tmp
+hostname jornada6xx
+echo
+echo "=== Jornada 6xx rescue shell (initramfs) ==="
+grep -E "cpu type|bogomips" /proc/cpuinfo
+grep MemTotal /proc/meminfo
+echo "Run 'jinfo' to collect a hardware report (saved to the CF card if mounted)."
+echo

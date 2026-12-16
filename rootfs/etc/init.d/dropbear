@@ -1,0 +1,11 @@
+#!/bin/sh
+# SSH server, key logins only (-s). Keys: /mnt/cf/authorized_keys on the CF card
+# (copied at boot) or /root/.ssh/authorized_keys. Host key is created on first boot.
+mkdir -p /root/.ssh /etc/dropbear && chmod 700 /root/.ssh
+if [ -f /mnt/cf/authorized_keys ]; then
+	tr -d '\r' < /mnt/cf/authorized_keys > /root/.ssh/authorized_keys
+	chmod 600 /root/.ssh/authorized_keys
+fi
+K=/etc/dropbear/dropbear_ed25519_host_key
+[ -f $K ] || dropbearkey -t ed25519 -f $K >/dev/null 2>&1
+dropbear -r $K -s

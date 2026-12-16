@@ -1,0 +1,3 @@
+# rootfs.img is mounted by the initramfs /init; CF (sda1) is at /mnt/cf
+proc     /proc     proc    defaults  0 0
+sysfs    /sys      sysfs   defaults  0 0

@@ -1,0 +1,24 @@
+#!/bin/sh
+# udhcpc event script (BusyBox): configure the interface and DNS.
+[ -z "$1" ] && exit 1
+case "$1" in
+deconfig)
+	ip -4 addr flush dev "$interface"
+	ip link set "$interface" up
+	;;
+bound|renew)
+	ip -4 addr flush dev "$interface"
+	ip addr add "$ip/${mask:-24}" dev "$interface"
+	if [ -n "$router" ]; then
+		while ip route del default 2>/dev/null; do :; done
+		for r in $router; do ip route add default via "$r" dev "$interface"; break; done
+	fi
+	: > /etc/resolv.conf
+	[ -n "$domain" ] && echo "search $domain" >> /etc/resolv.conf
+	for d in $dns; do echo "nameserver $d" >> /etc/resolv.conf; done
+	echo "udhcpc: $interface $ip/$mask via $router" > /dev/console
+	# no CR2032 backup battery: take the time from the network and keep it in the RTC
+	[ "$1" = bound ] && /usr/sbin/timesync &
+	;;
+esac
+exit 0

@@ -1,0 +1,60 @@
+From fd2695e32c177237c30e96c6a163d0f5e6316b63 Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Wed, 16 Dec 2026 13:35:28 +0200
+Subject: [PATCH 1/4] serial: sh-sci: fix earlyprintk and SH7709A TX FIFO
+ overrun
+
+Two problems seen on an HP Jornada 690 (SH7709A):
+
+1. earlyprintk=sh-sci.N hangs the kernel. sci_probe_earlyprintk() never
+   sets port->dev (only sci_probe_single() does), but sci_remap_port()
+   dereferences port->dev->of_node. The NULL dereference happens before
+   exception handlers are set up, so the machine silently stops. Set
+   port.dev in the early probe path.
+
+2. One byte in every nine is lost on transmit. With the FIFO draining,
+   the SCFDR transmit count on SH7709A reads one less than the number of
+   bytes still queued, so sci_txroom() overfills the 16-byte FIFO by one
+   on each refill. Keep one slot free for the SH3 SCIF register layout.
+
+Tested on HP Jornada 690: earlyprintk=sh-sci.1,19200 prints from the
+first line; 300 lines of a known pattern at 115200 arrive intact
+(previously every 9th character was missing).
+---
+ drivers/tty/serial/sh-sci.c | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/tty/serial/sh-sci.c b/drivers/tty/serial/sh-sci.c
+index 92193eb26..cc88ae6b0 100644
+--- a/drivers/tty/serial/sh-sci.c
++++ b/drivers/tty/serial/sh-sci.c
+@@ -983,7 +983,16 @@ static int sci_txfill(struct uart_port *port)
+ 
+ static int sci_txroom(struct uart_port *port)
+ {
+-	return port->fifosize - sci_txfill(port);
++	struct sci_port *s = to_sci_port(port);
++	int room = port->fifosize - sci_txfill(port);
++
++	/*
++	 * On SH7709A the SCFDR transmit count reads one short while the FIFO
++	 * is draining, so filling it completely drops a byte. Keep one free.
++	 */
++	if (s->cfg->regtype == SCIx_SH3_SCIF_REGTYPE && room > 0)
++		room--;
++	return room;
+ }
+ 
+ static int sci_rxfill(struct uart_port *port)
+@@ -3527,6 +3536,8 @@ static int sci_probe_earlyprintk(struct platform_device *pdev)
+ 		return -ENODEV;
+ 
+ 	sci_init_single(pdev, sp, pdev->id, cfg, true);
++	/* sci_remap_port() and friends dereference port->dev */
++	sp->port.dev = &pdev->dev;
+ 
+ 	if (!strstr(early_serial_buf, "keep"))
+ 		early_serial_console.flags |= CON_BOOT;
+-- 
+2.56.1
+

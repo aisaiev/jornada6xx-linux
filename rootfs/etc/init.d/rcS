@@ -1,0 +1,15 @@
+#!/bin/sh
+# rootfs startup for HP Jornada 6xx
+mount -t proc proc /proc 2>/dev/null
+mount -t sysfs sysfs /sys 2>/dev/null
+[ -c /dev/null ] || mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts && mount -t devpts devpts /dev/pts
+mount -t tmpfs -o size=4m tmpfs /tmp
+mount -t tmpfs -o size=1m,mode=755 tmpfs /run
+hostname -F /etc/hostname
+dmesg -n 4
+/etc/init.d/network
+echo
+echo "=== Jornada 6xx rootfs ($(uname -r)) ==="
+echo "root: $(grep ' / ' /proc/mounts | cut -d' ' -f1,3)   CF: /mnt/cf"
+echo "Time is 1999 after Reset without CR2032: set it from the PC (jtime.sh)."

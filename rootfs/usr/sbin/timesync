@@ -1,0 +1,22 @@
+#!/bin/sh
+# Set the clock from NTP and store it in the RTC. Without the CR2032 backup
+# battery the RTC restarts in 1999, and BusyBox ntpd gives up on such a large
+# offset, so first move the clock forward to a known-good lower bound: the image
+# build time or the newest file on the CF card, whichever is later.
+now=$(date +%s)
+min=$(cat /etc/timestamp 2>/dev/null || echo 0)
+for f in /mnt/cf/*; do
+	t=$(stat -c %Y "$f" 2>/dev/null) && [ "$t" -gt "$min" ] && min=$t
+done
+[ "$now" -lt "$min" ] && date -u -s "@$min" >/dev/null
+
+for i in 1 2 3 4 5; do
+	if ntpd -n -q -p pool.ntp.org >/dev/null 2>&1; then
+		hwclock -w -u
+		echo "timesync: $(date)" > /dev/console
+		exit 0
+	fi
+	sleep 10
+done
+echo "timesync: NTP failed" > /dev/console
+exit 1

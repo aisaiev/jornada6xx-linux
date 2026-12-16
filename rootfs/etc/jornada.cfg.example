@@ -1,0 +1,6 @@
+# Copy to the root of the CF card as jornada.cfg (plain text, Windows line endings are fine).
+# Leave IP empty (or remove it) to get an address by DHCP.
+IP=192.168.1.90/24
+GATEWAY=192.168.1.1
+DNS=192.168.1.1
+HOSTNAME=jornada

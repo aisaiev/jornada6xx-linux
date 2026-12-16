@@ -1,0 +1,8 @@
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PS1='\u@\h:\w# '
+export TERM=${TERM:-vt100}
+case "$(tty)" in
+  /dev/ttySC*) export TERM=vt102 ;;
+  /dev/tty[0-9]*) export TERM=linux ;;
+esac
+export EDITOR=nano VISUAL=nano PAGER=less

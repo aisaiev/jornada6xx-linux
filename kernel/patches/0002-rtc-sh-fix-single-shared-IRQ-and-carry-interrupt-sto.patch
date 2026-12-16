@@ -1,0 +1,111 @@
+From 547639db5c054ad6ced257cc736244f760014a89 Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Wed, 16 Dec 2026 13:35:29 +0200
+Subject: [PATCH 2/4] rtc: sh: fix single shared IRQ and carry interrupt storm
+
+On SH7709/SH7720-style boards the RTC is described with one IRQ
+resource. Since the driver was reduced to alarm-only support:
+
+1. Without DT it takes the alarm IRQ from resource 2 only, so probing
+   fails with "IRQ index 2 not found" on boards with a single IRQ.
+   Fall back to resource 0.
+
+2. The SH INTC routes all RTC vectors (ATI 0x480, PRI 0x4a0, CUI 0x4c0)
+   to the first IRQ of the group. sh_rtc_read_time() still sets
+   RCR1_CIE, so every second carry interrupt hits the alarm handler,
+   which does not clear CF, and the line floods until the kernel
+   disables it ("irq 36: nobody cared"). Do not enable the carry
+   interrupt; CF is already polled.
+
+3. The bootloader (Windows CE) may leave the periodic interrupt and the
+   CF/PEF flags set. Clear them before requesting the IRQ.
+
+Tested on HP Jornada 690: rtc0 registers, IRQ 36 stays at 0 while idle,
+hwclock -w/-r keeps time, an alarm set with rtcwake -m no fires once.
+---
+ drivers/rtc/rtc-sh.c | 40 ++++++++++++++++++++++++++++++----------
+ 1 file changed, 30 insertions(+), 10 deletions(-)
+
+diff --git a/drivers/rtc/rtc-sh.c b/drivers/rtc/rtc-sh.c
+index 7a5feceb9..0b543886f 100644
+--- a/drivers/rtc/rtc-sh.c
++++ b/drivers/rtc/rtc-sh.c
+@@ -79,6 +79,8 @@
+ #define RCR1_AF		BIT(0)	/* Alarm Flag             */
+ 
+ /* RCR2 Bits */
++#define RCR2_PEF	BIT(7)	/* PEriodic interrupt Flag */
++#define RCR2_PESMASK	GENMASK(6, 4)	/* Periodic interrupt Enable */
+ #define RCR2_RTCEN	BIT(3)	/* ENable RTC              */
+ #define RCR2_ADJ	BIT(2)	/* ADJustment (30-second)  */
+ #define RCR2_RESET	BIT(1)	/* Reset bit               */
+@@ -148,8 +150,11 @@ static int sh_rtc_read_time(struct device *dev, struct rtc_time *tm)
+ 		spin_lock_irq(&rtc->lock);
+ 
+ 		tmp = readb(rtc->regbase + RCR1);
+-		tmp &= ~RCR1_CF; /* Clear CF-bit */
+-		tmp |= RCR1_CIE;
++		/*
++		 * Clear CF and poll it below; do not enable the carry interrupt,
++		 * nothing handles it any more.
++		 */
++		tmp &= ~(RCR1_CF | RCR1_CIE);
+ 		writeb(tmp, rtc->regbase + RCR1);
+ 
+ 		sec128 = readb(rtc->regbase + R64CNT);
+@@ -342,10 +347,17 @@ static int __init sh_rtc_probe(struct platform_device *pdev)
+ 		return -ENOENT;
+ 	}
+ 
+-	if (!pdev->dev.of_node)
+-		rtc->alarm_irq = platform_get_irq(pdev, 2);
+-	else
++	if (!pdev->dev.of_node) {
++		/*
++		 * Legacy platforms describe either three IRQs (periodic, carry,
++		 * alarm) or a single shared one (SH7709, SH7720, ...).
++		 */
++		rtc->alarm_irq = platform_get_irq_optional(pdev, 2);
++		if (rtc->alarm_irq < 0)
++			rtc->alarm_irq = ret;
++	} else {
+ 		rtc->alarm_irq = ret;
++	}
+ 
+ 	res = platform_get_resource(pdev, IORESOURCE_IO, 0);
+ 	if (!res)
+@@ -407,6 +419,19 @@ static int __init sh_rtc_probe(struct platform_device *pdev)
+ 	}
+ #endif
+ 
++	/*
++	 * Everything disabled by default. The bootloader may have left the
++	 * periodic or carry interrupt enabled; on parts where all RTC
++	 * vectors are routed to one IRQ they would otherwise flood it.
++	 */
++	tmp = readb(rtc->regbase + RCR1);
++	tmp &= ~(RCR1_CF | RCR1_CIE | RCR1_AIE);
++	writeb(tmp, rtc->regbase + RCR1);
++
++	tmp = readb(rtc->regbase + RCR2);
++	tmp &= ~(RCR2_PEF | RCR2_PESMASK);
++	writeb(tmp, rtc->regbase + RCR2);
++
+ 	ret = devm_request_irq(&pdev->dev, rtc->alarm_irq, sh_rtc_alarm, 0, "sh-rtc", rtc);
+ 	if (ret) {
+ 		dev_err(&pdev->dev, "request alarm IRQ failed with %d, IRQ %d\n",
+@@ -416,11 +441,6 @@ static int __init sh_rtc_probe(struct platform_device *pdev)
+ 
+ 	platform_set_drvdata(pdev, rtc);
+ 
+-	/* everything disabled by default */
+-	tmp = readb(rtc->regbase + RCR1);
+-	tmp &= ~(RCR1_CIE | RCR1_AIE);
+-	writeb(tmp, rtc->regbase + RCR1);
+-
+ 	rtc->rtc_dev->ops = &sh_rtc_ops;
+ 
+ 	if (rtc->capabilities & RTC_CAP_4_DIGIT_YEAR) {
+-- 
+2.56.1
+

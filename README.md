@@ -1,0 +1,74 @@
+# Linux для HP Jornada 680/690
+
+Сучасне ядро Linux (7.3) і невелика система на BusyBox та musl для кишенькових
+комп'ютерів HP Jornada 680 і 690 (процесор Hitachi SH7709A, архітектура SuperH SH3).
+Linux запускається з-під Windows CE завантажувачем `hpcboot` і працює з CF-картки.
+Windows CE у ПЗП лишається недоторканою: повернення до неї — кнопка Reset. Але Linux займає
+всю ОЗП, тож дані, які Windows CE тримає в пам'яті (файли, налаштування), при цьому втрачаються.
+
+Проєкт натхненний [e1z0/jornada-linux](https://github.com/e1z0/jornada-linux) (Jornada 720, ARM),
+але для 6xx усе інше: інший процесор, інше ядро, інший завантажувач.
+
+## Що працює
+
+| Що | 690 | Примітки |
+|---|---|---|
+| Завантаження через hpcboot | ✅ | `hpcboot-sh3.exe` з NetBSD 10.1; на 680 — нестиснене ядро |
+| Пам'ять | ✅ | 690: 32 МБ з `0x0d000000`; 680: 16 МБ з `0x0c000000` ([hardware](docs/hardware.md#пам'ять)) |
+| Екран 640×240, консоль | ✅ | `hitfb`, 16 біт, текстова консоль 80×30 |
+| Клавіатура | ✅ | розкладку виправлено патчем ([patches](docs/kernel-patches.md)) |
+| Тачскрін | ✅ | сирі координати, калібрування ще немає |
+| CF-картка | ✅ | `pata_platform`, коренева система — `rootfs.img` на ній |
+| Послідовний порт | ✅ | 115200 8N1, консоль і вхід |
+| Годинник (RTC) | ✅ | виправлено патчем; без батарейки CR2032 час береться з мережі |
+| PCMCIA, мережа | ✅ | D-Link DE-660CT (NE2000, `pcnet_cs`); DHCP або статична адреса |
+| SSH, SFTP | ✅ | dropbear (лише ключі) + `sftp-server` з OpenSSH |
+| Програми | ✅ | mc, nano, htop, BusyBox |
+| Живлення (APM) | ✅ | `/proc/apm`: заряд, від мережі чи батареї |
+| Звук | ❌ | драйвера для `dac_audio` немає |
+| Сон / suspend | ❓ | ще не перевірявся |
+| IrDA | ❓ | ще не перевірявся |
+| Jornada 680 | ✅ | завантаження, мережа, SSH, порт, memtest; програмам ~11 МБ |
+
+## Швидкий старт
+
+1. Візьміть CF-картку і відформатуйте її у **FAT16** (Windows CE 2.11 не читає FAT32).
+2. Зберіть усе (`./build.sh`, див. [збирання](docs/building.md)) і скопіюйте
+   вміст `out/card/` у корінь картки.
+3. За бажанням покладіть поруч `jornada.cfg` (адреса в мережі) і `authorized_keys` (ключі SSH).
+4. На Jornada запустіть `hpcboot-sh3.exe`, виберіть ядро `jornada690.elf`,
+   платформу **HP Jornada 690**, натисніть **Boot**, потім **Yes**.
+
+Детальніше: [встановлення і запуск](docs/install.md), [користування](docs/usage.md).
+
+## Документація
+
+- [Встановлення і запуск](docs/install.md)
+- [Користування: вхід, мережа, програми](docs/usage.md)
+- [Залізо: пам'ять, порти, що й як працює](docs/hardware.md)
+- [Збирання з вихідних кодів](docs/building.md)
+- [Патчі ядра](docs/kernel-patches.md)
+- [Налагодження](docs/debugging.md)
+
+## Як це влаштовано
+
+```
+Windows CE ── hpcboot-sh3.exe ── jornada690.elf (ядро + вшитий initramfs)
+                                      │  /init: монтує CF, підключає rootfs.img (loop, ext4)
+                                      ▼
+                                 rootfs.img: BusyBox, musl, mc, nano, htop, dropbear …
+                                      │  налаштування з CF: jornada.cfg, authorized_keys
+```
+
+## Подяки
+
+- [OpenADK](https://openadk.org) (Waldemar Brodkorb) — перший робочий Linux на 690 у 2025 році,
+  звідти ж правильна адреса пам'яті.
+- Artur Rojek — драйвер слота PCMCIA на HD6446x (`kernel/patches/0004-*`).
+- NetBSD/hpcsh — завантажувач `hpcboot`.
+- Kristoffer Ericson та JLime — старі гілки `linux-hpc` і завантажувач `shlo`.
+
+## Ліцензія
+
+[GPL-2.0-only](LICENSE), як і саме ядро Linux. Патч `0004` — автор Artur Rojek, теж GPL-2.0.
+Програми, які збираються в образ (BusyBox, musl, mc, dropbear тощо), мають власні ліцензії.

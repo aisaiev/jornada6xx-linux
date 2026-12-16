@@ -1,0 +1,26 @@
+#!/bin/sh
+# Hardware report for Jornada 6xx bring-up
+out=/tmp/jinfo.txt
+{
+ echo "### uname"; uname -a
+ echo "### cmdline"; cat /proc/cmdline
+ echo "### cpuinfo"; cat /proc/cpuinfo
+ echo "### meminfo"; head -5 /proc/meminfo
+ echo "### iomem"; cat /proc/iomem
+ echo "### interrupts"; cat /proc/interrupts
+ echo "### partitions"; cat /proc/partitions
+ echo "### input"; cat /proc/bus/input/devices
+ echo "### fb"; cat /proc/fb
+ echo "### platform devices"; ls /sys/bus/platform/devices
+ echo "### drivers bound"; for d in /sys/bus/platform/drivers/*; do echo "$d: $(ls $d | grep -v -e bind -e uevent | tr '\n' ' ')"; done
+ echo "### rtc"; cat /sys/class/rtc/rtc0/time 2>/dev/null
+ echo "### power"; cat /proc/apm 2>/dev/null
+ echo "### mounts"; cat /proc/mounts; df
+ echo "### dmesg"; dmesg
+} > $out 2>&1
+echo "Saved $out"
+if grep -q ' /mnt/cf ' /proc/mounts; then
+  cp $out /mnt/cf/JINFO.TXT && sync && echo "Copied to CF as JINFO.TXT"
+elif grep -q sda /proc/partitions; then
+  mkdir -p /mnt/cf && mount -t vfat /dev/sda1 /mnt/cf 2>/dev/null && cp $out /mnt/cf/JINFO.TXT && sync && umount /mnt/cf && echo "Copied to CF as JINFO.TXT"
+fi

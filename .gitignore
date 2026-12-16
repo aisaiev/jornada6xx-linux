@@ -1,0 +1,7 @@
+# build tree and results
+/build/
+/out/
+# personal files that may end up next to the card files
+jornada.cfg
+authorized_keys
+*.log
