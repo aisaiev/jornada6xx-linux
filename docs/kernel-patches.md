@@ -1,78 +1,83 @@
-# Патчі ядра
+# Kernel patches
 
-Усі — проти Linux 7.3, у `kernel/patches/`, у форматі `git format-patch`
-(повні описи — у самих файлах). Ще не надсилалися в розсилки.
+English | [Українська](uk/kernel-patches.md)
 
-| Патч | Що виправляє | Хто зачеплений |
+All of them are against Linux 7.3, in `kernel/patches/`, in `git format-patch` format (the full
+descriptions are in the files). They have not been sent to the mailing lists yet.
+
+| Patch | What it fixes | Who is affected |
 |---|---|---|
-| `0001-serial-sh-sci-…` | `earlyprintk=sh-sci.N` вішає ядро; на SH7709A губиться кожен 9-й байт при передачі | усі SH з earlyprintk; SH3 SCIF |
-| `0002-rtc-sh-…` | RTC не реєструється на платах з одним IRQ; шторм переривань переносу | SH7709, SH7720 та подібні |
-| `0003-Input-jornada680_kbd-…` | розкладка для US-клавіатури 690/680e | Jornada 680/690 |
-| `0004-pcmcia-…` | драйвер слота PCMCIA на HD6446x (автор Artur Rojek, WIP з OpenADK) | Jornada 6xx, HP 620LX тощо |
-| `0005-ALSA-sh-dac_audio-…` | звук вішав систему (таймер високої точності на кожну вибірку), хрип, неправильне кільце буфера | SH3 з `sh_dac_audio` (HP 6xx, 620LX) |
-| `0006-sh-hp6xx-…` | кнопка on/off нічого не робила; підсвітка вмикалась ледь видимою | Jornada 6xx |
-| `0007-Input-jornada680_kbd-…` | Fn нічого не робила (була `KEY_HANJA`); шар Fn: PgUp/PgDn/Home/End, яскравість | Jornada 680/690 |
-| `0008-wifi-…` | повертає драйвер Wi-Fi карт Cisco Aironet 340/350, вилучений з ядра у 2023 році | усі з такою PC Card |
+| `0001-serial-sh-sci-…` | `earlyprintk=sh-sci.N` hangs the kernel; the SH7709A loses every 9th byte on transmit | every SH with earlyprintk; SH3 SCIF |
+| `0002-rtc-sh-…` | the RTC does not register on boards with a single IRQ; carry interrupt storm | SH7709, SH7720 and similar |
+| `0003-Input-jornada680_kbd-…` | keymap for the US keyboard of the 690/680e | Jornada 680/690 |
+| `0004-pcmcia-…` | PCMCIA socket driver for the HD6446x (by Artur Rojek, WIP from OpenADK) | Jornada 6xx, HP 620LX and others |
+| `0005-ALSA-sh-dac_audio-…` | sound hung the system (a high-resolution timer for every sample), rasp, broken ring buffer | SH3 with `sh_dac_audio` (HP 6xx, 620LX) |
+| `0006-sh-hp6xx-…` | the on/off button did nothing; the backlight came up barely visible | Jornada 6xx |
+| `0007-Input-jornada680_kbd-…` | Fn did nothing (it was `KEY_HANJA`); Fn layer: PgUp/PgDn/Home/End, brightness | Jornada 680/690 |
+| `0008-wifi-…` | brings back the driver for Cisco Aironet 340/350 Wi-Fi cards, removed from the kernel in 2023 | anyone with such a PC Card |
 
 ## 0001: sh-sci
 
-1. `sci_probe_earlyprintk()` не заповнює `port->dev`, а `sci_remap_port()` читає
-   `port->dev->of_node` — NULL-вказівник ще до налаштування обробників винятків, тож
-   ядро мовчки зупиняється.
-2. На SH7709A лічильник SCFDR під час спорожнення FIFO показує на 1 менше, ніж є,
-   і драйвер дописує в 16-байтовий FIFO на байт більше, ніж влазить. Тепер для SH3 SCIF
-   один слот завжди вільний.
+1. `sci_probe_earlyprintk()` does not set `port->dev`, while `sci_remap_port()` reads
+   `port->dev->of_node`: a NULL pointer before the exception handlers are set up, so the kernel
+   stops silently.
+2. On the SH7709A the SCFDR counter shows 1 less than there really is while the FIFO drains, and the
+   driver writes one byte too many into the 16-byte FIFO. Now one slot is always kept free on the
+   SH3 SCIF.
 
 ## 0002: rtc-sh
 
-1. Без DT драйвер брав IRQ будильника лише з ресурсу №2; тепер, якщо його немає, — №0.
-2. `intc` спрямовує всі вектори RTC (будильник, період, перенос) на один IRQ, а
-   `sh_rtc_read_time()` досі вмикав переривання переносу, хоча обробника для нього вже
-   немає: «irq 36: nobody cared». Перенос тепер лише опитується.
-3. Періодичне переривання і прапорці, залишені Windows CE, скидаються до `request_irq()`.
+1. Without DT the driver took the alarm IRQ only from resource 2; now it falls back to resource 0
+   when that is missing.
+2. `intc` routes all the RTC vectors (alarm, period, carry) to one IRQ, and `sh_rtc_read_time()`
+   still enabled the carry interrupt although it no longer has a handler: "irq 36: nobody cared".
+   The carry is now only polled.
+3. The periodic interrupt and the flags left over from Windows CE are cleared before `request_irq()`.
 
 ## 0003: jornada680_kbd
 
-Скан-коди 56, 52, 60, 97, 0–2 → Ctrl, Meta, `/`, `\`, F9–F11 (див. [hardware](hardware.md#клавіатура)).
+Scancodes 56, 52, 60, 97, 0–2 → Ctrl, Meta, `/`, `\`, F9–F11 (see [hardware](hardware.md#keyboard)).
 
 ## 0004: hd6446x_pcc
 
-Взято з [OpenADK](https://openadk.org) (`target/linux/patches/7.2.15`) як є.
-Автор позначив його як незавершений; з D-Link DE-660CT працює.
+Taken from [OpenADK](https://openadk.org) (`target/linux/patches/7.2.15`) as is.
+The author marked it as unfinished; it works with the D-Link DE-660CT.
 
 ## 0005: sh_dac_audio
 
-1. Драйвер отримує від плати вільний канал TMU (на hp6xx — TMU2): регістри каналу, TSTR і його
-   переривання. Канал сам перезапускається, обробник лише пише вибірку. Без цих ресурсів драйвер
-   працює як раніше (таймер високої точності, 8 кГц). З TMU — ще 11025, 16000, 22050 Гц.
-2. Кожна вибірка пишеться у фіксований момент після тіку (`hold_us`, 30 мкс): прибирає хрип від
-   нерівної затримки переривань ціною процесорного часу під час відтворення.
-3. Кільце буфера: повертало на початок на байт раніше і повідомляло ALSA позицію до повернення
-   («invalid position: pos = 32768»).
+1. The board gives the driver a spare TMU channel (TMU2 on the hp6xx): the channel's registers, TSTR
+   and its interrupt. The channel restarts by itself and the handler only writes a sample. Without
+   these resources the driver works as before (high-resolution timer, 8 kHz). With the TMU it also
+   offers 11025, 16000 and 22050 Hz.
+2. Every sample is written at a fixed moment after the tick (`hold_us`, 30 µs), which removes the
+   rasp caused by uneven interrupt latency at the cost of CPU time during playback.
+3. The ring buffer wrapped one byte early and reported the position to ALSA before wrapping
+   ("invalid position: pos = 32768").
 
-## 0006: кнопка on/off і підсвітка
+## 0006: the on/off button and the backlight
 
-1. `hp6x0_apm` перевіряв `!APM_DISABLED` — це константа з `apm_bios.h`, тож запит на сон ніколи
-   не йшов. Сон усе одно зависає, тому кнопка тепер — пристрій вводу з `KEY_POWER`
-   (300 мс захисту від брязкоту), а що робити, вирішує система.
-2. `hp680_bl` при старті ставив яскравість 10 (ледь видно); тепер бере ту, що в `DADR0`.
+1. `hp6x0_apm` checked `!APM_DISABLED`, which is a constant from `apm_bios.h`, so the sleep request
+   was never sent. Sleep hangs anyway, so the button is now an input device with `KEY_POWER`
+   (with 300 ms of debouncing), and the system decides what to do.
+2. `hp680_bl` set the brightness to 10 at start (barely visible); it now takes the one in `DADR0`.
 
-## 0007: шар Fn
+## 0007: the Fn layer
 
-Fn стає `KEY_FN`; поки вона затиснута, стрілки дають PgUp/PgDn/Home/End, а `-` і `=` —
-`KEY_BRIGHTNESSDOWN`/`UP` (окремих клавіш яскравості немає). Код, відправлений при натисканні,
-запам'ятовується, тож відпускання збігається з ним, навіть якщо Fn відпустили раніше. Заодно
-драйвер більше не читає за кінцем таблиці (сканується 144 позиції, у таблиці 143).
+Fn becomes `KEY_FN`; while it is held the arrows give PgUp/PgDn/Home/End, and `-` and `=` give
+`KEY_BRIGHTNESSDOWN`/`UP` (there are no dedicated brightness keys). The code sent on press is
+remembered, so the release matches it even if Fn was let go first. The driver also no longer reads
+past the end of the table (144 positions are scanned, the table has 143).
 
 ## 0008: airo_cs
 
-Драйвер `drivers/net/wireless/cisco` з Linux 6.6 (вилучений комітом 6853c70ba5ed), лише для PC Card,
-пристосований до 7.3: без статистики iwspy і без `cfg80211` (потрібна була тільки для перерахунку
-каналів, а займає багато пам'яті). Виправлено переповнення буфера: список мереж у `BSSList`
-писався в 1 КБ без перевірки меж. WPA драйвер не вміє, а AES не вміє й сама карта.
+The `drivers/net/wireless/cisco` driver from Linux 6.6 (removed by commit 6853c70ba5ed), PC Card
+only, adapted to 7.3: without the iwspy statistics and without `cfg80211` (it was needed only to
+convert channel numbers but takes a lot of memory). Fixes a buffer overflow: the list of networks in
+`BSSList` was written into 1 KB without a bounds check. The driver cannot do WPA, and the card itself
+cannot do AES.
 
-## Що ще варто зробити
+## Still worth doing
 
-- Знайти коміти, після яких зламалися earlyprintk і rtc-sh (для тегів `Fixes:`).
-- Звірити поведінку SCFDR з документацією SH7709A і перевірити інші SH3 з SCIF.
-- `CONFIG_MEMORY_START` у `hp6xx_defconfig` (`0x0d000000`, 4 МБ) — показати правильні 32 МБ для 690.
+- Find the commits that broke earlyprintk and rtc-sh (for the `Fixes:` tags).
+- Check the SCFDR behaviour against the SH7709A manual and test other SH3 chips with a SCIF.
+- `CONFIG_MEMORY_START` in `hp6xx_defconfig` (`0x0d000000`, 4 MB): show the correct 32 MB for the 690.

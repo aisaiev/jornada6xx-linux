@@ -1,78 +1,80 @@
-# Linux для HP Jornada 680/690
+# Linux for the HP Jornada 680/690
 
-Сучасне ядро Linux (7.3) і невелика система на BusyBox та musl для кишенькових
-комп'ютерів HP Jornada 680 і 690 (процесор Hitachi SH7709A, архітектура SuperH SH3).
-Linux запускається з-під Windows CE завантажувачем `hpcboot` і працює з CF-картки.
-Windows CE у ПЗП лишається недоторканою: повернення до неї — кнопка Reset. Але Linux займає
-всю ОЗП, тож дані, які Windows CE тримає в пам'яті (файли, налаштування), при цьому втрачаються.
+English | [Українська](README.uk.md)
 
-Проєкт натхненний [e1z0/jornada-linux](https://github.com/e1z0/jornada-linux) (Jornada 720, ARM),
-але для 6xx усе інше: інший процесор, інше ядро, інший завантажувач.
+A current Linux kernel (7.3) and a small BusyBox and musl system for the HP Jornada 680 and 690
+handheld PCs (Hitachi SH7709A CPU, SuperH SH3 architecture).
+Linux is started from Windows CE by the `hpcboot` loader and runs from a CF card.
+Windows CE in ROM is left untouched: press Reset to go back to it. Linux does take over all of
+the RAM, though, so anything Windows CE keeps in memory (files, settings) is lost.
 
-## Що працює
+The project was inspired by [e1z0/jornada-linux](https://github.com/e1z0/jornada-linux) (Jornada 720, ARM),
+but everything else is different on the 6xx: the CPU, the kernel and the boot loader.
 
-| Що | 690 | Примітки |
+## What works
+
+| What | 690 | Notes |
 |---|---|---|
-| Завантаження через hpcboot | ✅ | `hpcboot-sh3.exe` з NetBSD 10.1; на 680 — нестиснене ядро |
-| Пам'ять | ✅ | 690: 32 МБ з `0x0d000000`; 680: 16 МБ з `0x0c000000` ([hardware](docs/hardware.md#пам'ять)) |
-| Екран 640×240, консоль | ✅ | `hitfb`, 16 біт, текстова консоль 80×30 |
-| Клавіатура | ✅ | розкладку виправлено патчем; Fn: стрілки → PgUp/PgDn/Home/End, Fn + `-`/`=` — яскравість |
-| Тачскрін | ✅ | сирі координати, калібрування ще немає |
-| CF-картка | ✅ | `pata_platform`, коренева система — `rootfs.img` на ній |
-| Послідовний порт | ✅ | 115200 8N1, консоль і вхід |
-| Годинник (RTC) | ✅ | виправлено патчем; без батарейки CR2032 час береться з мережі |
-| PCMCIA, мережа | ✅ | D-Link DE-660CT (NE2000, `pcnet_cs`); DHCP або статична адреса |
-| Wi-Fi | ✅ | Cisco Aironet 350 (`airo_cs`), лише відкриті мережі та WEP, без WPA ([usage](docs/usage.md#wi-fi)) |
-| SSH, SFTP | ✅ | dropbear (лише ключі) + `sftp-server` з OpenSSH |
-| Програми | ✅ | mc, nano, htop, wavplay, BusyBox |
-| Живлення (APM) | ⚠️ | `/proc/apm`: мережа/батарея, зарядка і відсотки (з напруги, грубо) — так; час роботи — вигаданий |
-| Звук | ✅ | 8-бітний ЦАП, 8–22 кГц, `wavplay`; трохи хрипить ([hardware](docs/hardware.md#звук)) |
-| Кнопка on/off | ✅ | гасить і вмикає екран з підсвіткою (`/etc/acpi/power`) |
-| Сон / suspend | ❌ | зависає під час приспання пристроїв ([hardware](docs/hardware.md#сон)) |
-| IrDA | ❓ | ще не перевірявся |
-| Jornada 680 | ✅ | завантаження, мережа, SSH, порт, memtest; програмам ~11 МБ |
+| Booting with hpcboot | ✅ | `hpcboot-sh3.exe` from NetBSD 10.1; the 680 needs an uncompressed kernel |
+| Memory | ✅ | 690: 32 MB at `0x0d000000`; 680: 16 MB at `0x0c000000` ([hardware](docs/hardware.md#memory)) |
+| 640×240 screen, console | ✅ | `hitfb`, 16-bit colour, 80×30 text console |
+| Keyboard | ✅ | keymap fixed by a patch; Fn + arrows: PgUp/PgDn/Home/End, Fn + `-`/`=`: brightness |
+| Touchscreen | ✅ | raw coordinates, no calibration yet |
+| CF card | ✅ | `pata_platform`; the root filesystem is `rootfs.img` on the card |
+| Serial port | ✅ | 115200 8N1, console and login |
+| Clock (RTC) | ✅ | fixed by a patch; without a CR2032 battery the time comes from the network |
+| PCMCIA, Ethernet | ✅ | D-Link DE-660CT (NE2000, `pcnet_cs`); DHCP or a static address |
+| Wi-Fi | ✅ | Cisco Aironet 350 (`airo_cs`), open and WEP networks only, no WPA ([usage](docs/usage.md#wi-fi)) |
+| SSH, SFTP | ✅ | dropbear (keys only) + `sftp-server` from OpenSSH |
+| Programs | ✅ | mc, nano, htop, wavplay, BusyBox |
+| Power (APM) | ⚠️ | `/proc/apm`: AC/battery, charging and a rough percentage (from the voltage) work; the remaining time is meaningless |
+| Sound | ✅ | 8-bit DAC, 8–22 kHz, `wavplay`; a slight rasp ([hardware](docs/hardware.md#sound)) |
+| On/off button | ✅ | turns the screen and backlight off and on (`/etc/acpi/power`) |
+| Sleep / suspend | ❌ | hangs while suspending devices ([hardware](docs/hardware.md#sleep)) |
+| IrDA | ❓ | not tested yet |
+| Jornada 680 | ✅ | boot, network, SSH, serial port, memtest; about 11 MB left for programs |
 
-## Швидкий старт
+## Quick start
 
-1. Візьміть CF-картку і відформатуйте її у **FAT16** (Windows CE 2.11 не читає FAT32).
-2. Зберіть усе (`./build.sh`, див. [збирання](docs/building.md)) і скопіюйте
-   вміст `out/card/` у корінь картки.
-3. За бажанням покладіть поруч `jornada.cfg` (адреса в мережі) і `authorized_keys` (ключі SSH).
-4. На Jornada запустіть `hpcboot-sh3.exe`, виберіть ядро `jornada690.elf`,
-   платформу **HP Jornada 690**, натисніть **Boot**, потім **Yes**.
+1. Take a CF card and format it as **FAT16** (Windows CE 2.11 cannot read FAT32).
+2. Build everything (`./build.sh`, see [building](docs/building.md)) and copy the contents of
+   `out/card/` to the root of the card.
+3. Optionally add `jornada.cfg` (network settings) and `authorized_keys` (SSH keys) next to them.
+4. On the Jornada, run `hpcboot-sh3.exe`, choose the kernel `jornada690.elf` and the platform
+   **HP Jornada 690**, then press **Boot** and **Yes**.
 
-Детальніше: [встановлення і запуск](docs/install.md), [користування](docs/usage.md).
+More: [installing and booting](docs/install.md), [usage](docs/usage.md).
 
-## Документація
+## Documentation
 
-- [Встановлення і запуск](docs/install.md)
-- [Користування: вхід, мережа, програми](docs/usage.md)
-- [Залізо: пам'ять, порти, що й як працює](docs/hardware.md)
-- [Збирання з вихідних кодів](docs/building.md)
-- [Патчі ядра](docs/kernel-patches.md)
-- [Налагодження](docs/debugging.md)
+- [Installing and booting](docs/install.md)
+- [Usage: login, network, programs](docs/usage.md)
+- [Hardware: memory, ports, what works and how](docs/hardware.md)
+- [Building from source](docs/building.md)
+- [Kernel patches](docs/kernel-patches.md)
+- [Debugging](docs/debugging.md)
 
-## Як це влаштовано
+## How it fits together
 
 ```
-Windows CE ── hpcboot-sh3.exe ── jornada690.elf (ядро + вшитий initramfs)
-                                      │  /init: монтує CF, підключає rootfs.img (loop, ext4)
+Windows CE ── hpcboot-sh3.exe ── jornada690.elf (kernel + built-in initramfs)
+                                      │  /init: mounts the CF card, attaches rootfs.img (loop, ext4)
                                       ▼
                                  rootfs.img: BusyBox, musl, mc, nano, htop, dropbear …
-                                      │  налаштування з CF: jornada.cfg, authorized_keys
+                                      │  settings from the CF card: jornada.cfg, authorized_keys
 ```
 
-## Подяки
+## Credits
 
-- [OpenADK](https://openadk.org) (Waldemar Brodkorb) — перший робочий Linux на 690 у 2025 році,
-  звідти ж правильна адреса пам'яті.
-- Artur Rojek — драйвер слота PCMCIA на HD6446x (`kernel/patches/0004-*`).
-- Benjamin Reed, Javier Achirica, Jean Tourrilhes та інші автори `airo` — драйвер Wi-Fi карт
-  Cisco Aironet (`kernel/patches/0008-*`).
-- NetBSD/hpcsh — завантажувач `hpcboot`.
-- Kristoffer Ericson та JLime — старі гілки `linux-hpc` і завантажувач `shlo`.
+- [OpenADK](https://openadk.org) (Waldemar Brodkorb): the first working Linux on the 690 in 2025,
+  and the source of the correct memory address.
+- Artur Rojek: the HD6446x PCMCIA socket driver (`kernel/patches/0004-*`).
+- Benjamin Reed, Javier Achirica, Jean Tourrilhes and the other `airo` authors: the Cisco Aironet
+  Wi-Fi card driver (`kernel/patches/0008-*`).
+- NetBSD/hpcsh: the `hpcboot` loader.
+- Kristoffer Ericson and JLime: the old `linux-hpc` branches and the `shlo` loader.
 
-## Ліцензія
+## License
 
-[GPL-2.0-only](LICENSE), як і саме ядро Linux. Патч `0004` — автор Artur Rojek, теж GPL-2.0.
-Програми, які збираються в образ (BusyBox, musl, mc, dropbear тощо), мають власні ліцензії.
+[GPL-2.0-only](LICENSE), like the Linux kernel itself. Patch `0004` is by Artur Rojek, also GPL-2.0.
+The programs built into the image (BusyBox, musl, mc, dropbear and others) have their own licenses.

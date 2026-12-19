@@ -1,17 +1,19 @@
-# Користування
+# Usage
 
-## Вхід
+English | [Українська](uk/usage.md)
 
-- **З клавіатури Jornada** — оболонка на екрані вже відкрита (root, без пароля).
-- **Через послідовний порт** — так само, 115200 8N1.
-- **SSH** — лише за ключем з `authorized_keys` на картці:
+## Logging in
+
+- **On the Jornada itself**: a shell is already open on the screen (root, no password).
+- **Over the serial port**: the same, 115200 8N1.
+- **SSH**: only with a key listed in `authorized_keys` on the card:
 
   ```bash
   ssh root@192.168.1.90
-  scp файл root@192.168.1.90:/root/
+  scp file root@192.168.1.90:/root/
   ```
 
-  Зручний запис для `~/.ssh/config`:
+  A handy entry for `~/.ssh/config`:
 
   ```
   Host jornada
@@ -24,19 +26,20 @@
   ControlPersist 8h
   ```
 
-  `HostKeyAlias` прив'язує ключ хоста до Jornada, а не до IP (мережеву карту можна
-  переставляти в інші пристрої). `ControlMaster` тримає одне з'єднання: пароль від
-  ключа вводиться раз, далі `ssh`/`scp` відкриваються миттєво.
-- **SFTP** працює (`sftp`, `sftp://jornada` у файлових менеджерах).
+  `HostKeyAlias` ties the host key to the Jornada rather than to the IP address (the network card
+  may move to other machines). `ControlMaster` keeps one connection open: you enter the key's
+  passphrase once, and after that `ssh` and `scp` open instantly.
+- **SFTP** works (`sftp`, or `sftp://jornada` in file managers).
 
-Ключ хоста SSH створюється при першому старті і зберігається в `rootfs.img`.
+The SSH host key is created on the first boot and stored in `rootfs.img`.
 
-## Мережа
+## Network
 
-PC Card з'являється як `eth0`. Без `IP=` у `jornada.cfg` адреса береться через DHCP,
-з `IP=` — статична. Після появи мережі `timesync` бере час з `pool.ntp.org` і записує в RTC.
+The PC Card shows up as `eth0`. Without `IP=` in `jornada.cfg` the address comes from DHCP, with
+`IP=` it is static. Once the network is up, `timesync` gets the time from `pool.ntp.org` and writes
+it to the RTC.
 
-Без батарейки CR2032 RTC після Reset починає з 1999 року; без мережі час можна виставити вручну:
+Without a CR2032 battery the RTC starts from 1999 after a reset; with no network, set the time by hand:
 
 ```bash
 date -s '2026-12-16 12:00:00' && hwclock -w -u
@@ -44,73 +47,76 @@ date -s '2026-12-16 12:00:00' && hwclock -w -u
 
 ## Wi-Fi
 
-Cisco Aironet 340/350 (PC Card) замість дротової карти. Налаштування в `jornada.cfg`:
+A Cisco Aironet 340/350 PC Card in place of the wired one. Settings in `jornada.cfg`:
 
 ```
-WIFI_SSID=назва
+WIFI_SSID=name
 WIFI_KEY=0123456789
 WIFI_IP=192.168.1.90/24
 ```
 
-- `WIFI_KEY` — ключ WEP, 10 або 26 шістнадцяткових цифр. Для відкритої мережі рядок не потрібен.
-- Без `WIFI_IP` адреса береться через DHCP; з ним діють також `GATEWAY` і `DNS`.
+- `WIFI_KEY` is a WEP key, 10 or 26 hex digits. Leave the line out for an open network.
+- Without `WIFI_IP` the address comes from DHCP; with it, `GATEWAY` and `DNS` apply as well.
 
 ```bash
-wifi            # стан і сигнал
-wifi scan       # мережі поруч (зв'язок на мить переривається; "wep" стоїть і біля мереж з WPA)
-wifi up         # підключитися знову
+wifi            # status and signal
+wifi scan       # networks in range (drops the link for a moment; "wep" also marks WPA networks)
+wifi up         # connect again
 ```
 
-**WEP зламують за хвилини, WPA карта з цим драйвером не вміє.** Вмикайте таку мережу на точці
-доступу лише на час користування і, якщо можна, відокремте її від домашньої. SSH шифрує сам.
+**WEP is cracked in minutes, and the card cannot do WPA with this driver.** Turn such a network on
+only while you use it and, if you can, keep it separate from your home network. SSH does its own
+encryption.
 
-## Програми
+## Programs
 
-| Команда | Що це |
+| Command | What it is |
 |---|---|
 | `mc` | Midnight Commander; `mcedit`, `mcview` |
-| `nano` | редактор |
-| `htop` | процеси, пам'ять |
-| `wavplay файл.wav` | програє WAV (8/16 біт, моно/стерео, 8000–22050 Гц); `-r 8000 файл.raw` — сирі 8 біт моно |
-| `jinfo` | звіт про залізо в `/tmp/jinfo.txt` і `JINFO.TXT` на картці |
+| `nano` | editor |
+| `htop` | processes, memory |
+| `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–22050 Hz); `-r 8000 file.raw` for raw 8-bit mono |
+| `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |
 
-F-клавіші на клавіатурі Jornada — іконки верхнього ряду: перші вісім — F1–F8, 9–11 — F9–F11.
-Стрілки приходять як клавіші цифрового блоку (KP8/2/4/6) — у консолі це звичайні стрілки.
-`del` — KPDOT, `fn` — HANJA (поки не обробляється).
+The F keys on the Jornada keyboard are the icons of the top row: the first eight are F1–F8, icons
+9–11 are F9–F11. The arrows arrive as numeric keypad keys (KP8/2/4/6), which are ordinary arrows on
+the console. `del` is KPDOT. For `fn` see [below](#the-fn-key-and-brightness).
 
-## Пам'ять
+## Memory
 
-Програмам лишається ~27 МБ, з них зайнято ~5 МБ (з mc і SSH), решта — кеш файлів.
-Swap немає.
+About 27 MB is left for programs; some 5 MB of it is in use (with mc and SSH), the rest is file cache.
+There is no swap.
 
-## Файли на картці з Linux
+## Files on the card from Linux
 
-FAT-розділ картки змонтовано в `/mnt/cf`. `rootfs.img` на ній — це сама система:
-не змінюйте його з Linux і не видаляйте.
+The FAT partition of the card is mounted at `/mnt/cf`. `rootfs.img` on it is the system itself:
+do not change or delete it from Linux.
 
-## Кнопка on/off
+## The on/off button
 
-Гасить екран і підсвітку; ще одне натискання вмикає їх. Сну немає: процесор працює далі,
-мережа і SSH теж. Що робить кнопка — у скрипті `/etc/acpi/power`.
+Turns the screen and the backlight off; another press turns them on again. This is not sleep: the
+CPU keeps running, and so do the network and SSH. What the button does is up to the
+`/etc/acpi/power` script.
 
-## Клавіша Fn і яскравість
+## The Fn key and brightness
 
-Fn + ↑/↓/←/→ — PgUp, PgDn, Home, End. Fn + `-` / Fn + `=` — темніше / світліше.
+Fn + ↑/↓/←/→: PgUp, PgDn, Home, End. Fn + `-` / Fn + `=`: darker / brighter.
 
 ```bash
-bright          # поточний рівень, 1–255
-bright 64       # задати
-bright +        # світліше (bright - — темніше)
+bright          # current level, 1–255
+bright 64       # set it
+bright +        # brighter (bright - for darker)
 ```
 
-`BRIGHTNESS=64` у `jornada.cfg` на картці задає рівень при старті; без нього лишається той,
-що виставила Windows CE. Діапазон самої підсвітки невеликий (так само й у Windows CE).
+`BRIGHTNESS=64` in `jornada.cfg` on the card sets the level at boot; without it the level left by
+Windows CE stays. The range of the backlight itself is small (it is the same in Windows CE).
 
-## Вимкнення
+## Shutting down
 
 ```bash
 sync
 ```
 
-і Reset. Ext4 в образі має журнал і переживає Reset, але `sync` економить час на відновлення.
+and Reset. The ext4 file system in the image has a journal and survives a reset, but `sync` saves
+recovery time.

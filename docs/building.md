@@ -1,19 +1,21 @@
-# Збирання
+# Building
 
-Усе збирається з вихідних кодів одним скриптом на звичайному Linux-ПК (x86_64):
+English | [Українська](uk/building.md)
+
+Everything is built from source by one script on an ordinary Linux PC (x86_64):
 
 ```bash
 ./build.sh
 ```
 
-Результат — `out/card/`, вміст для кореня CF-картки. Повне збирання з нуля займає
-близько 20–40 хвилин (найдовше — GCC) і ~6 ГБ місця в `build/`.
+The result is `out/card/`, the contents for the root of the CF card. A full build from scratch takes
+about 20–40 minutes (GCC is the longest part) and some 6 GB of space in `build/`.
 
-## Що потрібно на ПК
+## What the PC needs
 
-gcc, g++, make, flex, bison, bc, cpio, rsync, curl, tar, xz, bzip2, perl, python3 (з venv),
+gcc, g++, make, flex, bison, bc, cpio, rsync, curl, tar, xz, bzip2, perl, python3 (with venv),
 ninja, cmake, pkg-config, fakeroot, e2fsprogs (`mke2fs -d`), ncurses (`tic`, `infocmp`), file,
-а також бібліотеки для збирання GCC: gmp, mpfr, mpc.
+and the libraries for building GCC: gmp, mpfr, mpc.
 
 Arch Linux:
 
@@ -27,58 +29,59 @@ Debian/Ubuntu:
 sudo apt install build-essential flex bison bc cpio rsync curl xz-utils bzip2 python3-venv ninja-build cmake pkg-config fakeroot e2fsprogs ncurses-bin file libgmp-dev libmpfr-dev libmpc-dev
 ```
 
-Meson ставиться сам, у `build/venv`.
+Meson is installed automatically, into `build/venv`.
 
-## Етапи
+## Stages
 
 ```bash
-./build.sh              # усі етапи; уже зроблені пропускаються
-./build.sh kernel       # лише один етап
-./build.sh -f rootfs    # перезібрати етап
+./build.sh              # all stages; finished ones are skipped
+./build.sh kernel       # a single stage
+./build.sh -f rootfs    # rebuild a stage
 ```
 
-| Етап | Що робить | Скрипт |
+| Stage | What it does | Script |
 |---|---|---|
-| `fetch` | завантажує й перевіряє (SHA-256) архіви, `hpcboot-sh3.exe`, meson | `scripts/common.sh`, `scripts/versions.sh` |
-| `toolchain` | binutils + GCC (`sh3-linux-musl`, `-m3`), заголовки ядра, musl | `scripts/toolchain.sh` |
-| `busybox` | статичний BusyBox | `scripts/busybox.sh` |
+| `fetch` | downloads and verifies (SHA-256) the archives, `hpcboot-sh3.exe`, meson | `scripts/common.sh`, `scripts/versions.sh` |
+| `toolchain` | binutils + GCC (`sh3-linux-musl`, `-m3`), kernel headers, musl | `scripts/toolchain.sh` |
+| `busybox` | static BusyBox | `scripts/busybox.sh` |
 | `packages` | ncurses, nano, htop, dropbear, sftp-server, zlib, pcre2, libffi, glib, mc | `scripts/packages.sh` |
-| `kernel` | ядро з патчами для 690 і 680, initramfs усередині | `scripts/kernel.sh` |
-| `rootfs` | `rootfs.img` (ext4, 256 МБ, `ROOTFS_SIZE=…`) | `scripts/rootfs.sh` |
+| `kernel` | the patched kernel for the 690 and the 680, with the initramfs inside | `scripts/kernel.sh` |
+| `rootfs` | `rootfs.img` (ext4, 256 MB, `ROOTFS_SIZE=…`) | `scripts/rootfs.sh` |
 | `card` | `out/card/` | `scripts/card.sh` |
 
-Журнали кожного кроку — у `build/logs/`.
+The logs of every step are in `build/logs/`.
 
-## Структура репозиторію
+## Repository layout
 
 ```
-build.sh               головний скрипт
-scripts/               етапи збирання, версії й контрольні суми
-kernel/patches/        патчі до Linux 7.3 (git format-patch)
+build.sh               main script
+scripts/               build stages, versions and checksums
+kernel/patches/        patches for Linux 7.3 (git format-patch)
 kernel/configs/        hp690_defconfig, hp680_defconfig
-initramfs/             /init (монтує rootfs.img з CF) і аварійна оболонка
-rootfs/                наші файли системи: /etc, скрипти старту, timesync, jinfo
-card/                  файли для кореня картки: приклад jornada.cfg, README.TXT
-src/                   наші маленькі програми для Jornada (wavplay)
-tools/                 утиліти для ПК: консоль через порт, заливання файлів, memtest
-docs/                  документація
+initramfs/             /init (mounts rootfs.img from the CF card) and the rescue shell
+rootfs/                our system files: /etc, startup scripts, timesync, jinfo, wifi, bright
+card/                  files for the root of the card: example jornada.cfg, README.TXT
+src/                   our own small programs for the Jornada (wavplay)
+tools/                 PC utilities: serial console, file upload, memtest
+docs/                  documentation (Ukrainian version in docs/uk/)
 ```
 
-Змінити систему: правте файли в `rootfs/` і `./build.sh -f rootfs card`.
-Змінити ядро: патч у `kernel/patches/` або конфіг у `kernel/configs/`, потім
+To change the system, edit the files in `rootfs/` and run `./build.sh -f rootfs card`.
+To change the kernel, add a patch to `kernel/patches/` or edit a config in `kernel/configs/`, then run
 `./build.sh -f kernel card`.
 
-## Пастки, на які ми вже наступили
+## Traps we have already stepped into
 
-- **GCC 15 на хості з GCC 16** не збирається з типовими C23/C++20: потрібні
-  `CFLAGS=-std=gnu17` і `CXXFLAGS=-fno-char8_t` (є в `toolchain.sh`).
-- **Тулчейн без sysroot**: при лінкуванні програм проти спільних бібліотек потрібен
-  `-Wl,-rpath-link,$SYS/usr/lib`, інакше `ld` не знаходить залежності бібліотек.
-- **pcre2 через autotools** при встановленні перелінковує бібліотеку проти `/usr/lib` ПК,
-  тому — CMake з `CMAKE_FIND_ROOT_PATH`.
-- **glib**: meson без `--wrap-mode=nofallback` сам завантажує pcre2 з JIT, а JIT для SuperH немає.
-- **curses.h**, зібраний компілятором C23, не підключає `<stdbool.h>`; програмам на ncurses
-  додається `-include stdbool.h`.
-- **dropbear** з `-fPIE -pie` на цьому тулчейні падає одразу при запуску → `--disable-harden`.
-- **ext4 на loop поверх FAT**: loop не вміє `WRITE_ZEROES`, тож таблиці inode обнуляються
-  одразу при створенні образу (`lazy_itable_init=0`).
+- **GCC 15 on a host with GCC 16** does not build with the default C23/C++20: it needs
+  `CFLAGS=-std=gnu17` and `CXXFLAGS=-fno-char8_t` (already in `toolchain.sh`).
+- **A toolchain without a sysroot**: linking programs against shared libraries needs
+  `-Wl,-rpath-link,$SYS/usr/lib`, otherwise `ld` cannot find the libraries' own dependencies.
+- **pcre2 with autotools** relinks the library against the PC's `/usr/lib` on install, hence
+  CMake with `CMAKE_FIND_ROOT_PATH`.
+- **glib**: without `--wrap-mode=nofallback` meson downloads pcre2 with JIT by itself, and there is
+  no JIT for SuperH.
+- **curses.h** built with a C23 compiler does not include `<stdbool.h>`; ncurses programs get
+  `-include stdbool.h`.
+- **dropbear** with `-fPIE -pie` crashes right at start with this toolchain → `--disable-harden`.
+- **ext4 on a loop device over FAT**: loop cannot do `WRITE_ZEROES`, so the inode tables are zeroed
+  when the image is created (`lazy_itable_init=0`).

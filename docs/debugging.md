@@ -1,59 +1,60 @@
-# Налагодження
+# Debugging
 
-## Утиліти в `tools/`
+English | [Українська](uk/debugging.md)
 
-| Файл | Що робить |
+## Utilities in `tools/`
+
+| File | What it does |
 |---|---|
-| `jcmd.py 'команда'` | виконує команду на Jornada через послідовний порт і друкує лише її вивід |
-| `jput.py файл /шлях` | заливає файл через порт (base64 + перевірка md5), коли мережі ще немає |
-| `jtime.sh` | виставляє годинник Jornada за часом ПК через порт |
-| `memtest.c` | заповнює N МБ шаблоном і перевіряє (`memtest 16 2`) — ловить дзеркалення ОЗП |
-| `scif-stub.S` | крихітний ELF, що пише рядок у порт: перевірка, чи hpcboot передає керування |
+| `jcmd.py 'command'` | runs a command on the Jornada over the serial port and prints only its output |
+| `jput.py file /path` | uploads a file over the serial port (base64 + md5 check) while there is no network yet |
+| `jtime.sh` | sets the Jornada's clock from the PC over the serial port |
+| `memtest.c` | fills N MB with a pattern and checks it (`memtest 16 2`); catches RAM mirroring |
+| `scif-stub.S` | a tiny ELF that writes a line to the port: checks whether hpcboot hands over control |
 
-За замовчуванням `/dev/ttyUSB0`, 115200 (`-b 19200` для банера hpcboot і ранніх налагоджувальних ядер).
+The defaults are `/dev/ttyUSB0` and 115200 (`-b 19200` for the hpcboot banner and early debug kernels).
 
-## Якщо ядро мовчить
+## If the kernel is silent
 
-Шлях від hpcboot до оболонки довгий, і зупинитися можна на будь-якому кроці. Що допомогло:
+The way from hpcboot to the shell is long, and it can stop at any step. What helped:
 
-1. **Перевірити, що порт живий**: hpcboot друкує `--------HPCBOOT--------` на 19200.
-   Якщо на 115200 приходять лише `0xE0` — це той самий банер на іншій швидкості.
-2. **Мітки прямо в регістр SCIF.** hpcboot уже налаштував порт, тож запис байта в
-   `SCFTDR` (`0xa4000156`) без жодної ініціалізації дає «маячок»: одна літера на вході в
-   розпакувальник, на вході в ядро, у `start_kernel`, у `setup_arch` тощо. Де мітки
-   обриваються — там і проблема. Так знайдено зависання `earlyprintk`.
-3. **Власна найпростіша консоль** на тих самих записах у регістр (`register_console`
-   у `setup_arch`) дає весь лог ядра ще до будь-яких драйверів.
-4. **`earlyprintk=sh-sci.1,19200`** (після патча 0001) — те саме штатно; швидкість
-   лишається тією, яку налаштував hpcboot.
+1. **Check that the port is alive**: hpcboot prints `--------HPCBOOT--------` at 19200.
+   If all you get at 115200 is `0xE0`, that is the same banner at the wrong speed.
+2. **Markers written straight to the SCIF register.** hpcboot has already set up the port, so writing
+   a byte to `SCFTDR` (`0xa4000156`) without any initialisation works as a beacon: one letter at the
+   entry to the decompressor, at the kernel entry, in `start_kernel`, in `setup_arch` and so on. The
+   problem is where the markers stop. This is how the `earlyprintk` hang was found.
+3. **A minimal console of your own** built on the same register writes (`register_console` in
+   `setup_arch`) gives the whole kernel log before any drivers.
+4. **`earlyprintk=sh-sci.1,19200`** (with patch 0001) does the same the official way; the speed stays
+   the one hpcboot has set.
 
-## Windows CE пише «exception code 40/60» одразу після Yes
+## Windows CE says "exception code 40/60" right after Yes
 
-Це TLB miss (40 — читання, 60 — запис), і його ловить ще Windows CE: падіння сталося до того,
-як ядро поставило свої обробники, або в самому hpcboot. Розрізнити допомагає крихітна
-програма, яка лише пише рядок у SCIF (`0xa4000156`) у циклі, зібрана як ELF за тією ж
-адресою, що й ядро: якщо рядок іде в порт — hpcboot працює, винне ядро. Так з'ясувалося,
-що на 680 hpcboot не впорається зі стисненим ядром, а з нестисненим — так.
+This is a TLB miss (40 is a read, 60 a write), and it is still Windows CE that catches it: the crash
+happened before the kernel installed its own handlers, or in hpcboot itself. A tiny program that only
+writes a line to the SCIF (`0xa4000156`) in a loop, built as an ELF at the same address as the kernel,
+tells them apart: if the line comes out of the port, hpcboot works and the kernel is to blame. This is
+how it turned out that hpcboot on the 680 cannot handle a compressed kernel but can handle an
+uncompressed one.
 
-Зверніть увагу: налагоджувальна консоль, що пише прямо в регістр SCIF, скидає прапорець
-TDFE і може «заморозити» передачу штатного драйвера (`echo > /dev/ttySC1` висить).
-У звичайних ядрах її немає.
+Note that a debug console writing straight to the SCIF register clears the TDFE flag and can freeze
+the transmission of the regular driver (`echo > /dev/ttySC1` hangs). Normal kernels do not have it.
 
-## Дивні падіння, kernel panic у випадкових місцях
+## Strange crashes, kernel panics in random places
 
-Спершу — `memtest` на 4, 8, 12, 16, 20 МБ. Саме так знайдено дзеркалення ОЗП на 690
-(див. [hardware](hardware.md#пам'ять)): падіння з адресою, яка є значенням шаблону тесту.
+Start with `memtest` at 4, 8, 12, 16 and 20 MB. This is how the RAM mirroring on the 690 was found
+(see [hardware](hardware.md#memory)): a crash with an address that is a value of the test pattern.
 
-## Звіт про залізо
+## Hardware report
 
-`jinfo` збирає uname, cpuinfo, meminfo, iomem, interrupts, пристрої вводу, fb,
-платформні пристрої, rtc, apm, змонтовані ФС і dmesg у `/tmp/jinfo.txt` і копіює на
-картку як `JINFO.TXT`.
+`jinfo` collects uname, cpuinfo, meminfo, iomem, interrupts, input devices, fb, platform devices,
+rtc, apm, mounted file systems and dmesg in `/tmp/jinfo.txt` and copies it to the card as `JINFO.TXT`.
 
-## Аварійна оболонка
+## Rescue shell
 
-Якщо `/init` не знайшов картку або `rootfs.img`, він пише причину і лишає оболонку
-initramfs (BusyBox). Звідти видно все залізо, можна змонтувати картку вручну:
+If `/init` does not find the card or `rootfs.img`, it prints the reason and leaves you in the
+initramfs shell (BusyBox). All the hardware is visible from there, and the card can be mounted by hand:
 
 ```bash
 mount -t vfat /dev/sda1 /mnt/cf

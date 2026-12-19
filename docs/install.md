@@ -1,89 +1,97 @@
-# Встановлення і запуск
+# Installing and booting
 
-## Що потрібно
+English | [Українська](uk/install.md)
 
-- HP Jornada 690 або 680 з Windows CE.
-- CF-картка, достатньо 512 МБ (образ системи займає 256 МБ).
-- Кардрідер для ПК.
-- Бажано: кабель синхронізації RS232 і перехідник USB‑RS232 (консоль на 115200),
-  мережева PC Card (перевірено D-Link DE-660CT і Wi-Fi Cisco Aironet 350; 16-бітна, NE2000-сумісна; CardBus не підходить).
+## What you need
 
-## Картка
+- An HP Jornada 690 or 680 with Windows CE.
+- A CF card; 512 MB is enough (the system image takes 256 MB).
+- A card reader for the PC.
+- Recommended: the RS232 sync cable and a USB-RS232 adapter (console at 115200), and a network
+  PC Card (tested: D-Link DE-660CT and the Cisco Aironet 350 Wi-Fi card; it must be a 16-bit card,
+  NE2000 compatible if it is Ethernet; CardBus cards will not work).
 
-Windows CE 2.11 на 690 не читає FAT32, тому потрібна **FAT16** з одним розділом.
+## The card
 
-Linux (пристрій картки замість `/dev/sdX`, перевірте його через `lsblk`, усе на картці буде стерто):
+Windows CE 2.11 on the 690 cannot read FAT32, so the card needs a single **FAT16** partition.
+
+Linux (put your card's device in place of `/dev/sdX`, check it with `lsblk`; everything on the card
+will be erased):
 
 ```bash
 sudo sfdisk --part-type /dev/sdX 1 6
 sudo mkfs.fat -F 16 -n JORNADA /dev/sdX1
 ```
 
-Windows: «Форматувати» → файлова система FAT (не FAT32).
+Windows: "Format" → file system FAT (not FAT32).
 
-У корінь картки скопіюйте вміст `out/card/`:
+Copy the contents of `out/card/` to the root of the card:
 
-| Файл | Що це |
+| File | What it is |
 |---|---|
-| `hpcboot-sh3.exe` | завантажувач (NetBSD) |
-| `jornada690.elf`, `jornada680.elf` | ядра |
-| `rootfs.img` | система, ext4-образ 256 МБ |
-| `jornada.cfg.example` | приклад налаштувань |
-| `README.TXT` | коротка пам'ятка |
+| `hpcboot-sh3.exe` | boot loader (NetBSD) |
+| `jornada690.elf`, `jornada680.elf` | kernels |
+| `rootfs.img` | the system, a 256 MB ext4 image |
+| `jornada.cfg.example` | example settings |
+| `README.TXT` | short reminder |
 
-### Налаштування на картці
+### Settings on the card
 
-Особисті налаштування лежать на картці, а не в образі, тож образ можна оновлювати, не
-втрачаючи їх. Обидва файли — звичайний текст, їх можна редагувати хоч у Windows.
+Personal settings live on the card, not in the image, so the image can be updated without losing
+them. Both files are plain text and can be edited anywhere, Windows included.
 
-`jornada.cfg` (скопіюйте з `jornada.cfg.example`):
+`jornada.cfg` (copy it from `jornada.cfg.example`):
 
 ```
-IP=192.168.1.90/24      # порожньо або без рядка — адреса через DHCP
+IP=192.168.1.90/24
 GATEWAY=192.168.1.1
-DNS=192.168.1.1         # кілька — через пробіл
+DNS=192.168.1.1
 HOSTNAME=jornada
 ```
 
-Статичну адресу беріть поза діапазоном DHCP роутера.
+Without an `IP` line the address comes from DHCP. Separate several DNS servers with spaces.
+Comments (`#`) must be on their own line: a line with a comment after the value is ignored.
 
-`authorized_keys` — ваші публічні ключі SSH, по одному на рядок (вміст `~/.ssh/id_ed25519.pub`).
-Вхід у SSH можливий лише за ключем; без цього файлу SSH-сервер працює, але нікого не пустить.
+Pick a static address outside your router's DHCP range.
 
-## Перший запуск
+`authorized_keys` holds your public SSH keys, one per line (the contents of `~/.ssh/id_ed25519.pub`).
+SSH logins are by key only; without this file the SSH server runs but lets nobody in.
 
-1. **Збережіть дані з Jornada (ActiveSync).** Windows CE тримає свої файли й налаштування в ОЗП,
-   а Linux займає всю ОЗП: після повернення Windows CE стартує «з нуля», як після повного скидання.
-   Файли на CF-картці при цьому зберігаються.
-2. Якщо під'єднаний кабель синхронізації, Windows CE відкриватиме вікно ActiveSync.
-   Його можна закривати (Cancel) або вимкнути: Панель керування → Зв'язок →
-   PC Connection → зняти «Allow connection with desktop computer when device is attached».
-3. Вставте картку. У Windows CE вона видна як `\Storage Card` або `\Storage Card2`.
-4. Запустіть `hpcboot-sh3.exe`:
-   - диск — ваша картка, файл ядра — `jornada690.elf` (вписується в текстове поле);
-   - платформа — **HP Jornada 690**;
-   - Root file system — не важливо, ядро його ігнорує.
-5. **Boot**. Повідомлення «no symbol and/or string table in binary (not fatal)» — нормальне, OK.
-   На 680 ядро нестиснене (5,8 МБ), смуга прогресу йде довше.
-6. **Yes** у вікні «press yes to boot».
+## First boot
 
-За 6–7 секунд з'явиться запрошення `root@jornada:~#` на екрані й у послідовному порту.
-Повернутися у Windows CE — кнопка **Reset**; вона стартує з ПЗП з чистими налаштуваннями.
-Перед Reset бажано виконати `sync`.
+1. **Back up your data from the Jornada (ActiveSync).** Windows CE keeps its files and settings in
+   RAM, and Linux takes over all of the RAM: afterwards Windows CE starts from scratch, as after a
+   full reset. Files on the CF card are kept.
+2. If the sync cable is connected, Windows CE keeps opening the ActiveSync window.
+   Close it (Cancel) or turn it off: Control Panel → Communications → PC Connection →
+   clear "Allow connection with desktop computer when device is attached".
+3. Insert the card. Windows CE shows it as `\Storage Card` or `\Storage Card2`.
+4. Run `hpcboot-sh3.exe`:
+   - drive: your card; kernel file: `jornada690.elf` (type it into the text field);
+   - platform: **HP Jornada 690**;
+   - root file system: does not matter, the kernel ignores it.
+5. **Boot**. The message "no symbol and/or string table in binary (not fatal)" is normal, press OK.
+   The 680 kernel is uncompressed (5.8 MB), so its progress bar takes longer.
+6. **Yes** in the "press yes to boot" window.
 
-## Послідовна консоль
+In 6–7 seconds the `root@jornada:~#` prompt appears on the screen and on the serial port.
+To return to Windows CE press **Reset**; it starts from ROM with clean settings.
+It is a good idea to run `sync` before the reset.
 
-115200 8N1, без керування потоком, звичайний кабель HP (нуль-модем не потрібен).
+## Serial console
+
+115200 8N1, no flow control, the standard HP cable (no null modem needed).
 
 ```bash
 minicom -D /dev/ttyUSB0 -b 115200
 ```
 
-Банер hpcboot іде на 19200, тому на 115200 він виглядає як кілька байтів сміття — це нормально.
+hpcboot prints its banner at 19200, so at 115200 it looks like a few bytes of garbage. That is normal.
 
-## Якщо щось пішло не так
+## If something goes wrong
 
-- **Нічого не відбувається після Yes, екран застиг на hpcboot**: див. [налагодження](debugging.md).
-- **`init: … staying in initramfs`**: немає картки, `rootfs.img` або він не монтується.
-  Ви в аварійній оболонці BusyBox; `jinfo` збирає звіт про залізо і кладе `JINFO.TXT` на картку.
-- **SSH не пускає**: перевірте `authorized_keys` на картці; він копіюється в систему при кожному старті.
+- **Nothing happens after Yes, the screen is stuck on hpcboot**: see [debugging](debugging.md).
+- **`init: … staying in initramfs`**: the card or `rootfs.img` is missing, or the image cannot be
+  mounted. You are in the BusyBox rescue shell; `jinfo` collects a hardware report and puts
+  `JINFO.TXT` on the card.
+- **SSH refuses you**: check `authorized_keys` on the card; it is copied into the system at every boot.
