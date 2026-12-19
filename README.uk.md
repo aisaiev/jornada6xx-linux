@@ -11,6 +11,15 @@ Windows CE у ПЗП лишається недоторканою: поверне
 Проєкт натхненний [e1z0/jornada-linux](https://github.com/e1z0/jornada-linux) (Jornada 720, ARM),
 але для 6xx усе інше: інший процесор, інше ядро, інший завантажувач.
 
+![Прогноз погоди в Києві на консолі Jornada](docs/images/weather.png)
+
+*Погода, яку Jornada 690 отримала з мережі. Нижче: htop і Midnight Commander.*
+
+<p>
+  <img src="docs/images/htop.png" width="49%" alt="htop на консолі Jornada">
+  <img src="docs/images/mc.png" width="49%" alt="Midnight Commander на консолі Jornada">
+</p>
+
 ## Що працює
 
 | Що | 690 | Примітки |
