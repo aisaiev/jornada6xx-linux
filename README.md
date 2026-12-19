@@ -67,6 +67,8 @@ Windows CE ── hpcboot-sh3.exe ── jornada690.elf (ядро + вшитий
 - [OpenADK](https://openadk.org) (Waldemar Brodkorb) — перший робочий Linux на 690 у 2025 році,
   звідти ж правильна адреса пам'яті.
 - Artur Rojek — драйвер слота PCMCIA на HD6446x (`kernel/patches/0004-*`).
+- Benjamin Reed, Javier Achirica, Jean Tourrilhes та інші автори `airo` — драйвер Wi-Fi карт
+  Cisco Aironet (`kernel/patches/0008-*`).
 - NetBSD/hpcsh — завантажувач `hpcboot`.
 - Kristoffer Ericson та JLime — старі гілки `linux-hpc` і завантажувач `shlo`.
 
