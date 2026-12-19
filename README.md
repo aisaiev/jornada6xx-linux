@@ -11,9 +11,9 @@ the RAM, though, so anything Windows CE keeps in memory (files, settings) is los
 The project was inspired by [e1z0/jornada-linux](https://github.com/e1z0/jornada-linux) (Jornada 720, ARM),
 but everything else is different on the 6xx: the CPU, the kernel and the boot loader.
 
-![Weather forecast for Kyiv on the Jornada console](docs/images/weather.png)
+![HP Jornada 690 with a Cisco Wi-Fi card running Linux 7.3, a weather forecast on its screen](docs/images/jornada690-wifi.jpg)
 
-*The weather, fetched over the network by a Jornada 690. Below: htop and Midnight Commander.*
+*A Jornada 690 showing the weather it fetched over Wi-Fi with a Cisco Aironet 350 card. Below: htop and Midnight Commander.*
 
 <p>
   <img src="docs/images/htop.png" width="49%" alt="htop on the Jornada console">

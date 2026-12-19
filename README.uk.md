@@ -11,9 +11,9 @@ Windows CE у ПЗП лишається недоторканою: поверне
 Проєкт натхненний [e1z0/jornada-linux](https://github.com/e1z0/jornada-linux) (Jornada 720, ARM),
 але для 6xx усе інше: інший процесор, інше ядро, інший завантажувач.
 
-![Прогноз погоди в Києві на консолі Jornada](docs/images/weather.png)
+![HP Jornada 690 з Wi-Fi картою Cisco під Linux 7.3, на екрані прогноз погоди](docs/images/jornada690-wifi.jpg)
 
-*Погода, яку Jornada 690 отримала з мережі. Нижче: htop і Midnight Commander.*
+*Jornada 690 з погодою, отриманою по Wi-Fi через карту Cisco Aironet 350. Нижче: htop і Midnight Commander.*
 
 <p>
   <img src="docs/images/htop.png" width="49%" alt="htop на консолі Jornada">
