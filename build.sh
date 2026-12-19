@@ -13,6 +13,7 @@
 #   kernel     Linux for the 690 and the 680, with the initramfs built in
 #   rootfs     rootfs.img (ext4)
 #   card       out/card/: everything that goes on the CF card
+#   release    out/release/: archives for a GitHub release (only when asked for, RELEASE=v1.0)
 #
 # Everything is built under ./build (override with WORK=...), results go to ./out.
 set -euo pipefail
@@ -31,7 +32,7 @@ export PATH=$TC/bin:$WORK/venv/bin:$PATH
 
 . "$TOP/scripts/versions.sh"
 . "$TOP/scripts/common.sh"
-for s in toolchain busybox packages kernel rootfs card; do
+for s in toolchain busybox packages kernel rootfs card release; do
 	. "$TOP/scripts/$s.sh"
 done
 
@@ -43,7 +44,7 @@ STAGES=${*:-$ALL_STAGES}
 mkdir -p "$WORK" "$OUT" "$DL" "$SRC" "$STAMPS"
 check_host_tools
 for s in $STAGES; do
-	case " $ALL_STAGES " in *" $s "*) ;; *) die "unknown stage: $s" ;; esac
+	case " $ALL_STAGES release " in *" $s "*) ;; *) die "unknown stage: $s" ;; esac
 	if [ $FORCE = 0 ] && [ -f "$STAMPS/$s" ]; then
 		log "stage $s: already done (use -f to rebuild)"
 		continue

@@ -23,7 +23,8 @@ sudo mkfs.fat -F 16 -n JORNADA /dev/sdX1
 
 Windows: «Форматувати» → файлова система FAT (не FAT32).
 
-У корінь картки скопіюйте вміст `out/card/`:
+У корінь картки розпакуйте `jornada6xx-linux-…-card.zip` з [Releases](https://github.com/aisaiev/jornada6xx-linux/releases)
+або скопіюйте вміст `out/card/`, якщо збирали самі:
 
 | Файл | Що це |
 |---|---|
@@ -66,7 +67,8 @@ HOSTNAME=jornada
 3. Вставте картку. У Windows CE вона видна як `\Storage Card` або `\Storage Card2`.
 4. Запустіть `hpcboot-sh3.exe`:
    - диск — ваша картка, файл ядра — `jornada690.elf` (вписується в текстове поле);
-   - платформа — **HP Jornada 690**;
+   - на 680 ядро — `jornada680.elf`;
+   - платформа — **HP Jornada 690** (або 680);
    - Root file system — не важливо, ядро його ігнорує.
 5. **Boot**. Повідомлення «no symbol and/or string table in binary (not fatal)» — нормальне, OK.
    На 680 ядро нестиснене (5,8 МБ), смуга прогресу йде довше.

@@ -37,11 +37,11 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 ## Quick start
 
 1. Take a CF card and format it as **FAT16** (Windows CE 2.11 cannot read FAT32).
-2. Build everything (`./build.sh`, see [building](docs/building.md)) and copy the contents of
-   `out/card/` to the root of the card.
+2. Download `jornada6xx-linux-…-card.zip` from [Releases](https://github.com/aisaiev/jornada6xx-linux/releases) and unpack it to the root of the card,
+   or build everything yourself (`./build.sh`, see [building](docs/building.md)) and copy `out/card/`.
 3. Optionally add `jornada.cfg` (network settings) and `authorized_keys` (SSH keys) next to them.
-4. On the Jornada, run `hpcboot-sh3.exe`, choose the kernel `jornada690.elf` and the platform
-   **HP Jornada 690**, then press **Boot** and **Yes**.
+4. On the Jornada, run `hpcboot-sh3.exe`, choose the kernel `jornada690.elf` (`jornada680.elf` on the 680) and the platform
+   **HP Jornada 690** (or 680), then press **Boot** and **Yes**.
 
 More: [installing and booting](docs/install.md), [usage](docs/usage.md).
 

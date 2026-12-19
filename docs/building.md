@@ -48,6 +48,7 @@ Meson is installed automatically, into `build/venv`.
 | `kernel` | the patched kernel for the 690 and the 680, with the initramfs inside | `scripts/kernel.sh` |
 | `rootfs` | `rootfs.img` (ext4, 256 MB, `ROOTFS_SIZE=…`) | `scripts/rootfs.sh` |
 | `card` | `out/card/` | `scripts/card.sh` |
+| `release` | archives for a GitHub release in `out/release/`; only when asked for: `RELEASE=v1.0 ./build.sh -f release` | `scripts/release.sh` |
 
 The logs of every step are in `build/logs/`.
 
@@ -62,6 +63,7 @@ initramfs/             /init (mounts rootfs.img from the CF card) and the rescue
 rootfs/                our system files: /etc, startup scripts, timesync, jinfo, wifi, bright
 card/                  files for the root of the card: example jornada.cfg, README.TXT
 src/                   our own small programs for the Jornada (wavplay)
+licenses/              license texts missing from the source tarballs (hpcboot)
 tools/                 PC utilities: serial console, file upload, memtest
 docs/                  documentation (Ukrainian version in docs/uk/)
 ```

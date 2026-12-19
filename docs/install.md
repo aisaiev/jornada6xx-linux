@@ -25,7 +25,8 @@ sudo mkfs.fat -F 16 -n JORNADA /dev/sdX1
 
 Windows: "Format" → file system FAT (not FAT32).
 
-Copy the contents of `out/card/` to the root of the card:
+Unpack `jornada6xx-linux-…-card.zip` from [Releases](https://github.com/aisaiev/jornada6xx-linux/releases) to the root of the card, or copy the
+contents of `out/card/` there if you built the system yourself:
 
 | File | What it is |
 |---|---|
@@ -68,7 +69,8 @@ SSH logins are by key only; without this file the SSH server runs but lets nobod
 3. Insert the card. Windows CE shows it as `\Storage Card` or `\Storage Card2`.
 4. Run `hpcboot-sh3.exe`:
    - drive: your card; kernel file: `jornada690.elf` (type it into the text field);
-   - platform: **HP Jornada 690**;
+   - on the 680 the kernel is `jornada680.elf`;
+   - platform: **HP Jornada 690** (or 680);
    - root file system: does not matter, the kernel ignores it.
 5. **Boot**. The message "no symbol and/or string table in binary (not fatal)" is normal, press OK.
    The 680 kernel is uncompressed (5.8 MB), so its progress bar takes longer.

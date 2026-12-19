@@ -37,11 +37,11 @@ Windows CE у ПЗП лишається недоторканою: поверне
 ## Швидкий старт
 
 1. Візьміть CF-картку і відформатуйте її у **FAT16** (Windows CE 2.11 не читає FAT32).
-2. Зберіть усе (`./build.sh`, див. [збирання](docs/uk/building.md)) і скопіюйте
-   вміст `out/card/` у корінь картки.
+2. Завантажте `jornada6xx-linux-…-card.zip` з [Releases](https://github.com/aisaiev/jornada6xx-linux/releases) і розпакуйте в корінь картки
+   або зберіть усе самі (`./build.sh`, див. [збирання](docs/uk/building.md)) і скопіюйте `out/card/`.
 3. За бажанням покладіть поруч `jornada.cfg` (адреса в мережі) і `authorized_keys` (ключі SSH).
-4. На Jornada запустіть `hpcboot-sh3.exe`, виберіть ядро `jornada690.elf`,
-   платформу **HP Jornada 690**, натисніть **Boot**, потім **Yes**.
+4. На Jornada запустіть `hpcboot-sh3.exe`, виберіть ядро `jornada690.elf` (на 680 — `jornada680.elf`),
+   платформу **HP Jornada 690** (або 680), натисніть **Boot**, потім **Yes**.
 
 Детальніше: [встановлення і запуск](docs/uk/install.md), [користування](docs/uk/usage.md).
 

@@ -48,6 +48,7 @@ Meson ставиться сам, у `build/venv`.
 | `kernel` | ядро з патчами для 690 і 680, initramfs усередині | `scripts/kernel.sh` |
 | `rootfs` | `rootfs.img` (ext4, 256 МБ, `ROOTFS_SIZE=…`) | `scripts/rootfs.sh` |
 | `card` | `out/card/` | `scripts/card.sh` |
+| `release` | архіви для релізу на GitHub у `out/release/`; лише на вимогу: `RELEASE=v1.0 ./build.sh -f release` | `scripts/release.sh` |
 
 Журнали кожного кроку — у `build/logs/`.
 
@@ -62,6 +63,7 @@ initramfs/             /init (монтує rootfs.img з CF) і аварійна
 rootfs/                наші файли системи: /etc, скрипти старту, timesync, jinfo, wifi, bright
 card/                  файли для кореня картки: приклад jornada.cfg, README.TXT
 src/                   наші маленькі програми для Jornada (wavplay)
+licenses/              тексти ліцензій, яких немає в архівах вихідних кодів (hpcboot)
 tools/                 утиліти для ПК: консоль через порт, заливання файлів, memtest
 docs/                  документація (українська — в docs/uk/)
 ```

@@ -45,6 +45,9 @@ stage_kernel() {
 
 	make_initramfs
 
+	# a fixed name instead of user@host of the build machine in the version banner
+	export KBUILD_BUILD_USER=build KBUILD_BUILD_HOST=jornada6xx-linux
+
 	local m K
 	for m in 690 680; do
 		log "  kernel for Jornada $m"

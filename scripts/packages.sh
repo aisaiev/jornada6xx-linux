@@ -118,10 +118,14 @@ stage_packages() {
 
 	log "  mc $MC_VER"
 	unpack "mc-$MC_VER.tar.xz"
-	run mc-configure env CFLAGS="$CFLAGS $BOOL" ./configure --host=$T --prefix=/usr \
+	# interpreter paths go into mc's scripts: the target's, not those of the build machine
+	run mc-configure env CFLAGS="$CFLAGS $BOOL" PERL="/usr/bin/env perl" PYTHON="/usr/bin/env python3" \
+		RUBY="/usr/bin/env ruby" ./configure --host=$T --prefix=/usr \
 		--sysconfdir=/etc --disable-nls --without-x --without-gpm-mouse --with-screen=ncurses \
 		--with-ncurses-includes="$SYS/usr/include" --with-ncurses-libs="$SYS/usr/lib" \
 		--disable-vfs-sftp --disable-doxygen-doc
+	# mc prints its configure arguments (build paths) in "mc --configure-options"
+	sed -i 's|^#define MC_CONFIGURE_ARGS .*|#define MC_CONFIGURE_ARGS ""|' config.h
 	run mc-build make -j"$J"
 	run mc-install make DESTDIR="$PKG" install
 }
