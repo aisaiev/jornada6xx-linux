@@ -53,8 +53,7 @@ PC Cards can be swapped without a reset (tried with a D-Link DE-660CT replaced b
 2. Take the card out, wait a few seconds and insert the other one.
 3. After about five seconds run `/etc/init.d/network`.
 
-When the network is up, `network: eth0 …` appears on the screen (in release v1.0 only on the serial
-port; check with `ip addr` there). For Wi-Fi, the settings
+When the network is up, `network: eth0 …` appears on the screen. For Wi-Fi, the settings
 [below](#wi-fi) must be in `jornada.cfg`.
 
 ## Wi-Fi
