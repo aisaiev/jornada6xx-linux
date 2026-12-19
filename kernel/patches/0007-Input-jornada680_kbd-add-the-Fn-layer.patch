@@ -1,22 +1,28 @@
-From b2bba2a53b91a160336cf78327cb68e39fd5cca9 Mon Sep 17 00:00:00 2001
+From f122105f64d5f9fcbd103e52b90bebb751e12a63 Mon Sep 17 00:00:00 2001
 From: Anton Isaiev <aisaiev@aisaiev.net>
 Date: Wed, 16 Dec 2026 19:21:34 +0200
-Subject: [PATCH] Input: jornada680_kbd: add the Fn layer
+Subject: [PATCH 7/8] Input: jornada680_kbd: add the Fn layer
 
 The Fn key was reported as KEY_HANJA and did nothing. Report it as KEY_FN
-and, while it is held, turn the arrows into what is printed on them
-(PgUp, PgDn, Home, End) and - and = into KEY_BRIGHTNESSDOWN/UP: the
-machine has no backlight keys. The code reported on press is remembered
-per scancode, so the release matches it even if Fn was let go first.
+and, while it is held, send the symbols printed in the colour of the Fn
+legend: ~ ` { } [ ], for which the machine has no other keys, and Caps
+Lock on the left Shift. ~ { } need Shift on a US layout, so the driver
+holds it for them, and lets go of it before the next key is reported.
 
-While at it, skip scancodes past the end of the keymap: the scan covers
+Also put PgUp, PgDn, Home and End on Fn + arrows, and the backlight
+(KEY_BRIGHTNESSDOWN/UP) on Fn + - and =: there are no keys for it.
+
+The code reported on press is remembered per scancode, so the release
+matches it even if Fn was let go first.
+
+While at it, do not read past the end of the keymap: the scan covers
 18 * 8 = 144 positions, the keymap only 143.
 ---
- drivers/input/keyboard/jornada680_kbd.c | 45 ++++++++++++++++++++++---
- 1 file changed, 41 insertions(+), 4 deletions(-)
+ drivers/input/keyboard/jornada680_kbd.c | 124 +++++++++++++++++++-----
+ 1 file changed, 98 insertions(+), 26 deletions(-)
 
 diff --git a/drivers/input/keyboard/jornada680_kbd.c b/drivers/input/keyboard/jornada680_kbd.c
-index 8b7efd25b..227320190 100644
+index 8b7efd25b..23c70e67b 100644
 --- a/drivers/input/keyboard/jornada680_kbd.c
 +++ b/drivers/input/keyboard/jornada680_kbd.c
 @@ -45,7 +45,7 @@ static const unsigned short jornada_scancodes[] = {
@@ -28,71 +34,154 @@ index 8b7efd25b..227320190 100644
  /* PTE0 */	KEY_KATAKANA, KEY_KP0, KEY_GRAVE, 0, KEY_LEFTMETA, 0, 0, 0,				/*  49 -> 56  */
  		KEY_LEFTCTRL, KEY_HIRAGANA, KEY_SPACE, KEY_KPDOT, KEY_SLASH, 249, 0, 0,		/*  57 -> 64  */
  /* PTE1 */	KEY_SEMICOLON, KEY_RIGHTBRACE, KEY_BACKSLASH, 0, KEY_A, 0, 0, 0,			/*  65 -> 72  */
-@@ -68,8 +68,31 @@ struct jornadakbd {
+@@ -68,39 +68,108 @@ struct jornadakbd {
  	unsigned char length;
  	unsigned char old_scan[JORNADA_SCAN_SIZE];
  	unsigned char new_scan[JORNADA_SCAN_SIZE];
 +	bool fn;			/* Fn is held */
++	int fake_shift;			/* scancode we hold Shift down for, or -1 */
 +	/* the code reported on press, so the release matches it even if Fn changed */
 +	unsigned short down[ARRAY_SIZE(jornada_scancodes)];
  };
  
-+/* Fn layer: what is printed on the keys, plus the backlight on Fn + - and = */
-+static const unsigned short jornada_fn_keys[][2] = {
-+	{ KEY_KP8,	KEY_PAGEUP },
-+	{ KEY_KP2,	KEY_PAGEDOWN },
-+	{ KEY_KP4,	KEY_HOME },
-+	{ KEY_KP6,	KEY_END },
-+	{ KEY_MINUS,	KEY_BRIGHTNESSDOWN },
-+	{ KEY_EQUAL,	KEY_BRIGHTNESSUP },
++/*
++ * Fn layer. The symbols are the ones printed on the keys in the colour of the
++ * Fn legend; the machine has no other keys for them. Some need Shift on a US
++ * layout, so the driver holds it for them. PgUp to End and the backlight are
++ * on Fn for convenience.
++ */
++static const struct jornada_fn_key {
++	unsigned short key, fn_key;
++	bool shift;
++} jornada_fn_keys[] = {
++	{ KEY_1,		KEY_GRAVE,	true },		/* ~ */
++	{ KEY_2,		KEY_GRAVE },			/* ` */
++	{ KEY_P,		KEY_LEFTBRACE,	true },		/* { */
++	{ KEY_BACKSLASH,	KEY_RIGHTBRACE,	true },		/* } */
++	{ KEY_SEMICOLON,	KEY_LEFTBRACE },		/* [ */
++	{ KEY_APOSTROPHE,	KEY_RIGHTBRACE },		/* ] */
++	{ KEY_LEFTSHIFT,	KEY_CAPSLOCK },
++	{ KEY_KP8,		KEY_PAGEUP },
++	{ KEY_KP2,		KEY_PAGEDOWN },
++	{ KEY_KP4,		KEY_HOME },
++	{ KEY_KP6,		KEY_END },
++	{ KEY_MINUS,		KEY_BRIGHTNESSDOWN },
++	{ KEY_EQUAL,		KEY_BRIGHTNESSUP },
 +};
 +
-+static unsigned short jornada_fn_key(unsigned short key)
++static const struct jornada_fn_key *jornada_fn_lookup(unsigned short key)
 +{
 +	unsigned int i;
 +
 +	for (i = 0; i < ARRAY_SIZE(jornada_fn_keys); i++)
-+		if (jornada_fn_keys[i][0] == key)
-+			return jornada_fn_keys[i][1];
-+	return key;
++		if (jornada_fn_keys[i].key == key)
++			return &jornada_fn_keys[i];
++	return NULL;
++}
++
++static void jornada_release_fake_shift(struct jornadakbd *jornadakbd)
++{
++	if (jornadakbd->fake_shift < 0)
++		return;
++	input_report_key(jornadakbd->input, KEY_LEFTSHIFT, 0);
++	input_sync(jornadakbd->input);
++	jornadakbd->fake_shift = -1;
++}
++
++static void jornada_report(struct jornadakbd *jornadakbd,
++			   unsigned int scancode, bool pressed)
++{
++	struct input_dev *input_dev = jornadakbd->input;
++	const struct jornada_fn_key *fn = NULL;
++	unsigned short key = jornadakbd->keymap[scancode];
++
++	if (pressed) {
++		/* never let a held symbol key shift the next one */
++		jornada_release_fake_shift(jornadakbd);
++		if (jornadakbd->fn)
++			fn = jornada_fn_lookup(key);
++		if (fn)
++			key = fn->fn_key;
++		if (fn && fn->shift && !test_bit(KEY_LEFTSHIFT, input_dev->key) &&
++		    !test_bit(KEY_RIGHTSHIFT, input_dev->key)) {
++			input_report_key(input_dev, KEY_LEFTSHIFT, 1);
++			input_sync(input_dev);
++			jornadakbd->fake_shift = scancode;
++		}
++		jornadakbd->down[scancode] = key;
++	} else {
++		key = jornadakbd->down[scancode];
++	}
++
++	input_event(input_dev, EV_MSC, MSC_SCAN, scancode);
++	input_report_key(input_dev, key, pressed);
++	input_sync(input_dev);
++
++	if (!pressed && jornadakbd->fake_shift == scancode)
++		jornada_release_fake_shift(jornadakbd);
 +}
 +
  static void jornada_parse_kbd(struct jornadakbd *jornadakbd)
  {
- 	struct input_dev *input_dev = jornadakbd->input;
-@@ -89,11 +112,23 @@ static void jornada_parse_kbd(struct jornadakbd *jornadakbd)
- 			unsigned int bit = 1 << j;
- 			if (xor & bit) {
- 				unsigned int scancode = (i << 3) + j;
-+				bool pressed = !(new & bit);
-+				unsigned short key = keymap[scancode];
-+
-+				if (scancode >= ARRAY_SIZE(jornadakbd->down))
-+					continue;
-+				if (key == KEY_FN)
-+					jornadakbd->fn = pressed;
-+				if (pressed) {
-+					if (jornadakbd->fn)
-+						key = jornada_fn_key(key);
-+					jornadakbd->down[scancode] = key;
-+				} else {
-+					key = jornadakbd->down[scancode];
-+				}
- 				input_event(input_dev,
- 					    EV_MSC, MSC_SCAN, scancode);
+-	struct input_dev *input_dev = jornadakbd->input;
+-	unsigned short *keymap = jornadakbd->keymap;
+-	unsigned int sync_me = 0;
+-	unsigned int i, j;
++	unsigned int scancode;
+ 
+-	for (i = 0; i < JORNADA_SCAN_SIZE; i++) {
+-		unsigned char new = jornadakbd->new_scan[i];
+-		unsigned char old = jornadakbd->old_scan[i];
+-		unsigned int xor = new ^ old;
++	/* Fn first: it may have changed in the same scan as the key it modifies */
++	for (scancode = 0; scancode < ARRAY_SIZE(jornadakbd->keymap); scancode++)
++		if (jornadakbd->keymap[scancode] == KEY_FN)
++			jornadakbd->fn = !(jornadakbd->new_scan[scancode / 8] &
++					   BIT(scancode % 8));
+ 
+-		if (xor == 0)
+-			continue;
++	/* the scan has one position more than the keymap */
++	for (scancode = 0; scancode < ARRAY_SIZE(jornadakbd->keymap); scancode++) {
++		unsigned char new = jornadakbd->new_scan[scancode / 8];
++		unsigned char old = jornadakbd->old_scan[scancode / 8];
++		unsigned char bit = BIT(scancode % 8);
+ 
+-		for (j = 0; j < 8; j++) {
+-			unsigned int bit = 1 << j;
+-			if (xor & bit) {
+-				unsigned int scancode = (i << 3) + j;
+-				input_event(input_dev,
+-					    EV_MSC, MSC_SCAN, scancode);
 -				input_report_key(input_dev,
 -						 keymap[scancode],
 -						 !(new & bit));
-+				input_report_key(input_dev, key, pressed);
- 				sync_me = 1;
- 			}
- 		}
-@@ -209,6 +244,8 @@ static int jornada680kbd_probe(struct platform_device *pdev)
+-				sync_me = 1;
+-			}
+-		}
++		if ((new ^ old) & bit)
++			jornada_report(jornadakbd, scancode, !(new & bit));
+ 	}
+-
+-	if (sync_me)
+-	    input_sync(input_dev);
+ }
+ 
+ static void jornada_scan_keyb(unsigned char *s)
+@@ -193,6 +262,7 @@ static int jornada680kbd_probe(struct platform_device *pdev)
+ 	}
+ 
+ 	jornadakbd->input = input_dev;
++	jornadakbd->fake_shift = -1;
+ 
+ 	memcpy(jornadakbd->keymap, jornada_scancodes,
+ 		sizeof(jornadakbd->keymap));
+@@ -209,6 +279,8 @@ static int jornada680kbd_probe(struct platform_device *pdev)
  	for (i = 0; i < 128; i++)
  		if (jornadakbd->keymap[i])
  			__set_bit(jornadakbd->keymap[i], input_dev->keybit);
 +	for (i = 0; i < ARRAY_SIZE(jornada_fn_keys); i++)
-+		__set_bit(jornada_fn_keys[i][1], input_dev->keybit);
++		__set_bit(jornada_fn_keys[i].fn_key, input_dev->keybit);
  	__clear_bit(KEY_RESERVED, input_dev->keybit);
  
  	input_set_capability(input_dev, EV_MSC, MSC_SCAN);

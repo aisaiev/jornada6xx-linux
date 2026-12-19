@@ -13,7 +13,7 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0004-pcmcia-…` | PCMCIA socket driver for the HD6446x (by Artur Rojek, WIP from OpenADK) | Jornada 6xx, HP 620LX and others |
 | `0005-ALSA-sh-dac_audio-…` | sound hung the system (a high-resolution timer for every sample), rasp, broken ring buffer | SH3 with `sh_dac_audio` (HP 6xx, 620LX) |
 | `0006-sh-hp6xx-…` | the on/off button did nothing; the backlight came up barely visible | Jornada 6xx |
-| `0007-Input-jornada680_kbd-…` | Fn did nothing (it was `KEY_HANJA`); Fn layer: PgUp/PgDn/Home/End, brightness | Jornada 680/690 |
+| `0007-Input-jornada680_kbd-…` | Fn did nothing (it was `KEY_HANJA`); Fn layer: the printed symbols, PgUp/PgDn/Home/End, brightness | Jornada 680/690 |
 | `0008-wifi-…` | brings back the driver for Cisco Aironet 340/350 Wi-Fi cards, removed from the kernel in 2023 | anyone with such a PC Card |
 
 ## 0001: sh-sci
@@ -63,7 +63,10 @@ The author marked it as unfinished; it works with the D-Link DE-660CT.
 
 ## 0007: the Fn layer
 
-Fn becomes `KEY_FN`; while it is held the arrows give PgUp/PgDn/Home/End, and `-` and `=` give
+Fn becomes `KEY_FN`; while it is held the keys give the symbols printed on them (`~`, `` ` ``, `{`, `}`,
+`[`, `]`: there are no other keys for these) and Caps Lock on the left shift. `~`, `{` and `}` need
+Shift on a US layout, so the driver presses it for them and releases it before the next key, or fast
+typing would shift that one too. The arrows give PgUp/PgDn/Home/End, and `-` and `=` give
 `KEY_BRIGHTNESSDOWN`/`UP` (there are no dedicated brightness keys). The code sent on press is
 remembered, so the release matches it even if Fn was let go first. The driver also no longer reads
 past the end of the table (144 positions are scanned, the table has 143).

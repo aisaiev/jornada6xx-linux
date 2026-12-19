@@ -113,8 +113,11 @@ The serial console goes silent at that moment too, so the exact place has not be
 
 ## Keyboard
 
-Fn (scancode 47) is `KEY_FN`. While it is held (patch 0007): ↑ PgUp, ↓ PgDn, ← Home, → End (as
-printed on the keys), and `-` and `=` give `KEY_BRIGHTNESSDOWN`/`UP`, which `acpid` catches
+Fn (scancode 47) is `KEY_FN`. While it is held (patch 0007) the keys give the symbols printed on them
+in black: `1` `~`, `2` `` ` ``, `P` `{`, `\` `}`, `;` `[`, `'` `]`, left shift Caps Lock. The driver
+holds Shift by itself where the symbol needs it. The arrows give PgUp, PgDn, Home and End (on the keys
+these are printed in yellow, the colour of `alt`, but Alt + ←/→ switches consoles in Linux), and `-`
+and `=` give `KEY_BRIGHTNESSDOWN`/`UP`, which `acpid` catches
 (`/etc/acpi.map`, `/etc/acpid.conf`) to run `bright -` / `bright +`.
 
 The `jornada680_kbd` table came from a model with a Japanese layout. Fixed for the US keyboard

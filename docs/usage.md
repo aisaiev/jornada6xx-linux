@@ -101,7 +101,17 @@ CPU keeps running, and so do the network and SSH. What the button does is up to 
 
 ## The Fn key and brightness
 
-Fn + ↑/↓/←/→: PgUp, PgDn, Home, End. Fn + `-` / Fn + `=`: darker / brighter.
+| Fn + | Gives |
+|---|---|
+| `1`, `2` | `~`, `` ` `` |
+| `P`, `\` | `{`, `}` |
+| `;`, `'` | `[`, `]` |
+| left shift | Caps Lock |
+| ↑, ↓, ←, → | PgUp, PgDn, Home, End |
+| `-`, `=` | darker, brighter |
+
+The symbols are the ones printed on the keys in black, like `fn` itself. The printed £, € and Num Lock
+do not work yet.
 
 ```bash
 bright          # current level, 1–255
