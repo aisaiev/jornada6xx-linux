@@ -85,8 +85,8 @@ the console. `del` is KPDOT. For `fn` see [below](#the-fn-key-and-brightness).
 
 ## Memory
 
-About 27 MB is left for programs; some 5 MB of it is in use (with mc and SSH), the rest is file cache.
-There is no swap.
+On the 690 about 27 MB is left for programs; some 5 MB of it is in use (with mc and SSH), the rest is file cache.
+On the 680 it is about 11 MB, so better not to run several large programs at once. There is no swap.
 
 ## Files on the card from Linux
 

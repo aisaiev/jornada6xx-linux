@@ -29,7 +29,8 @@ in the lower pages, and then silently overwrites itself (kernel panics in random
 program data in the registers). `tools/memtest.c` checks for this.
 
 On the 680 (16 MB) the memory starts at `0x0c000000` and there is no mirroring (memtest of 4 and
-6 MB passes). Programs on the 680 get about 11.5 MB, with about 5.8 MB free after boot.
+6 MB passes). Programs on the 680 get about 11 MB, of which about 4.8 MB is still
+available after boot with Wi-Fi and one SSH session.
 
 ## hpcboot on the 680
 
@@ -61,7 +62,7 @@ hpcboot sets the SCIF to 19200 and prints the banner `--------HPCBOOT--------`.
 | Touchscreen | `hp680_ts_input` | works, raw values of about 0–1023 (X to the right, Y down) |
 | CF | `pata_platform` | works (PIO) |
 | PC Card | `hd6446x_pcc` (OpenADK patch) | works with the D-Link DE-660CT (`pcnet_cs`) |
-| Wi-Fi | `airo_cs` (patch 0008) | Cisco AIR-PCM350, firmware 5.60.21: 11 Mbit/s, WEP; over SSH about 200 KB/s to the Jornada and 290 KB/s from it |
+| Wi-Fi | `airo_cs` (patch 0008) | Cisco AIR-PCM350, firmware 5.60.21: 11 Mbit/s, WEP; over SSH about 200 KB/s to the Jornada and 260–290 KB/s from it (690 and 680) |
 | RTC | `rtc-sh` | works with a patch |
 | Timer | `sh_tmu` | works |
 | APM | `hp6x0_apm` | `/proc/apm`: the percentage is linear in the battery voltage (ADC 486…898) and can exceed 100% while charging; the "time" is 2 × the ADC value, so it means nothing |
