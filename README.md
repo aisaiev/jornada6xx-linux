@@ -36,7 +36,8 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 
 ## Quick start
 
-1. Take a CF card and format it as **FAT16** (Windows CE 2.11 cannot read FAT32).
+1. Take a CF card of 512 MB to 2 GB and format it as **FAT16** (Windows CE 2.11 cannot read FAT32).
+   A larger card needs a partition of at most 2 GB, see [installing](docs/install.md#the-card).
 2. Download `jornada6xx-linux-…-card.zip` from [Releases](https://github.com/aisaiev/jornada6xx-linux/releases) and unpack it to the root of the card,
    or build everything yourself (`./build.sh`, see [building](docs/building.md)) and copy `out/card/`.
 3. Optionally add `jornada.cfg` (network settings) and `authorized_keys` (SSH keys) next to them.

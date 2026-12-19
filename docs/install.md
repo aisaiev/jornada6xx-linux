@@ -5,7 +5,8 @@ English | [Українська](uk/install.md)
 ## What you need
 
 - An HP Jornada 690 or 680 with Windows CE.
-- A CF card; 512 MB is enough (the system image takes 256 MB).
+- A CF card of 512 MB to 2 GB (the system image takes 256 MB). Larger cards work only with a
+  partition of at most 2 GB, the limit of FAT16.
 - A card reader for the PC.
 - Recommended: the RS232 sync cable and a USB-RS232 adapter (console at 115200), and a network
   PC Card (tested: D-Link DE-660CT and the Cisco Aironet 350 Wi-Fi card; it must be a 16-bit card,
@@ -24,6 +25,18 @@ sudo mkfs.fat -F 16 -n JORNADA /dev/sdX1
 ```
 
 Windows: "Format" → file system FAT (not FAT32).
+
+**Cards larger than 2 GB**: Windows does not offer FAT for them, so make one partition of 2000 MB and
+leave the rest of the card unused.
+
+- Windows: Disk Management → delete the card's volume → New Simple Volume, 2000 MB, file system FAT.
+  Make sure you picked the card and not another disk.
+- Linux (erases the card):
+
+  ```bash
+  echo ',2000M,6' | sudo sfdisk --wipe always /dev/sdX
+  sudo mkfs.fat -F 16 -n JORNADA /dev/sdX1
+  ```
 
 Unpack `jornada6xx-linux-…-card.zip` from [Releases](https://github.com/aisaiev/jornada6xx-linux/releases) to the root of the card, or copy the
 contents of `out/card/` there if you built the system yourself:

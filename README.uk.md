@@ -36,7 +36,8 @@ Windows CE у ПЗП лишається недоторканою: поверне
 
 ## Швидкий старт
 
-1. Візьміть CF-картку і відформатуйте її у **FAT16** (Windows CE 2.11 не читає FAT32).
+1. Візьміть CF-картку на 512 МБ – 2 ГБ і відформатуйте її у **FAT16** (Windows CE 2.11 не читає FAT32).
+   На більшій картці потрібен розділ до 2 ГБ, див. [встановлення](docs/uk/install.md#картка).
 2. Завантажте `jornada6xx-linux-…-card.zip` з [Releases](https://github.com/aisaiev/jornada6xx-linux/releases) і розпакуйте в корінь картки
    або зберіть усе самі (`./build.sh`, див. [збирання](docs/uk/building.md)) і скопіюйте `out/card/`.
 3. За бажанням покладіть поруч `jornada.cfg` (адреса в мережі) і `authorized_keys` (ключі SSH).
