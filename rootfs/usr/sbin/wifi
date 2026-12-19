@@ -1,0 +1,40 @@
+#!/bin/sh
+# Wi-Fi on a Cisco Aironet 340/350 PC Card (airo_cs). Open and WEP networks only, no WPA.
+#   wifi         link status
+#   wifi scan    networks in range ("wep" also marks WPA networks)
+#   wifi up      join WIFI_SSID (and WIFI_KEY) from /mnt/cf/jornada.cfg, wait for the link
+CFG=/mnt/cf/jornada.cfg
+d=/proc/driver/aironet/eth0
+[ -d $d ] || { echo "wifi: no Aironet card" >&2; exit 1; }
+cfg() { tr -d '\r' < $CFG 2>/dev/null | sed -n "s/^$1=//p" | tail -n 1; }
+
+case "$1" in
+"")	grep -E '^(Status|Signal|SSID|AP|Freq|BitRate|Device|Firmware)' $d/Status ;;
+scan)
+	ip link set eth0 up
+	: > $d/BSSList          # opening it for writing starts a scan
+	sleep 4
+	cat $d/BSSList ;;
+up)
+	ssid=$(cfg WIFI_SSID) key=$(cfg WIFI_KEY)
+	[ -n "$ssid" ] || { echo "wifi: set WIFI_SSID in $CFG" >&2; exit 1; }
+	ip link set eth0 up || exit 1
+	if [ -n "$key" ]; then
+		case "$key" in *[!0-9A-Fa-f]*) bad=1 ;; *) bad= ;; esac
+		case "${#key}" in 10|26) ;; *) bad=1 ;; esac
+		[ -z "$bad" ] || { echo "wifi: WIFI_KEY must be a WEP key, 10 or 26 hex digits" >&2; exit 1; }
+		echo "0 $(echo "$key" | sed 's/../&:/g; s/:$//')" > $d/WepKey
+		echo 0 > $d/WepKey
+		echo "WEP: encrypt" > $d/Config
+	else
+		echo "WEP: open" > $d/Config
+	fi
+	echo "$ssid" > $d/SSID
+	i=0
+	while [ $i -lt 20 ]; do
+		[ "$(cat /sys/class/net/eth0/carrier 2>/dev/null)" = 1 ] && exit 0
+		sleep 1; i=$((i+1))
+	done
+	echo "wifi: no link to \"$ssid\"" >&2; exit 1 ;;
+*)	echo "usage: wifi [scan | up]" >&2; exit 1 ;;
+esac
