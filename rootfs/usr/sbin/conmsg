@@ -1,0 +1,6 @@
+#!/bin/sh
+# conmsg TEXT: print a message on every console, the screen and the serial port.
+# /dev/console alone is only the last console=, the serial port.
+for t in $(cat /sys/class/tty/console/active); do
+	echo "$*" > /dev/$t
+done 2>/dev/null

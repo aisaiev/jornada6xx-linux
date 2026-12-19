@@ -16,7 +16,8 @@ bound|renew)
 	: > /etc/resolv.conf
 	[ -n "$domain" ] && echo "search $domain" >> /etc/resolv.conf
 	for d in $dns; do echo "nameserver $d" >> /etc/resolv.conf; done
-	echo "udhcpc: $interface $ip/$mask via $router" > /dev/console
+	# not on renewals: they would write over whatever is on the screen
+	[ "$1" = bound ] && conmsg "network: $interface $ip/${mask:-24} (DHCP)"
 	# no CR2032 backup battery: take the time from the network and keep it in the RTC
 	[ "$1" = bound ] && /usr/sbin/timesync &
 	;;

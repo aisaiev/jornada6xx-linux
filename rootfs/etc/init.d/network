@@ -21,7 +21,7 @@ timesync() { /usr/sbin/timesync & }
 	if [ -d /proc/driver/aironet/eth0 ]; then
 		# the Wi-Fi network is often a separate one: its own address, else DHCP
 		IP=$WIFI_IP
-		wifi up 2> /dev/console || exit 0
+		msg=$(wifi up 2>&1) || { conmsg "$msg"; exit 0; }
 	fi
 	if [ -n "$IP" ]; then
 		case "$IP" in */*) ;; *) IP=$IP/24 ;; esac
@@ -30,7 +30,7 @@ timesync() { /usr/sbin/timesync & }
 		[ -n "$GATEWAY" ] && ip route add default via "$GATEWAY" dev eth0
 		: > /etc/resolv.conf
 		for d in $DNS; do echo "nameserver $d" >> /etc/resolv.conf; done
-		echo "network: eth0 $IP (static, $CFG)" > /dev/console
+		conmsg "network: eth0 $IP (static, $CFG)"
 		timesync
 	else
 		udhcpc -b -S -i eth0 -x hostname:$(hostname) >/dev/null 2>&1
