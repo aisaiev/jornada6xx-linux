@@ -135,7 +135,7 @@ struct station { char name[80], url[256], info[40]; int id, rate; };
 static struct view {
 	int kind, n, sel, top, more, asked;
 	int mine;			/* a playlist of my stations */
-	char title[48], query[200];
+	char title[80], query[400];
 	struct station *st;
 } views[6];
 static struct view last;		/* the playlist left with Esc; Esc goes back to it */
@@ -679,7 +679,7 @@ static void parse_list(struct view *v, char *p)
 
 static void ask(void)			/* the list on the screen wants (more) rows */
 {
-	char u[512];
+	char u[640];
 	conn_drop(asking);
 	if (lists_stations(V))
 		snprintf(u, sizeof u, API "stations/search?" PLAYABLE "&order=votes&reverse=true&limit=%d&offset=%d%s", PAGE, V->more, V->query);
@@ -716,7 +716,7 @@ static void urlencode(char *o, size_t size, const char *s)
 
 static void browse(const char *title, const char *param, const char *value)
 {
-	char e[150];
+	char e[200];
 	struct view *v = push(L_STATIONS, title);
 	urlencode(e, sizeof e, value);
 	if (*param) snprintf(v->query, sizeof v->query, "&%s=%s", param, e);
@@ -1500,11 +1500,11 @@ static const char *state_file(void)
 	return p;
 }
 
-static char lastlist[256];	/* "query|title" */
+static char lastlist[512];	/* "query|title" */
 
 static void load_state(void)
 {
-	char l[400], *p;
+	char l[600], *p;
 	FILE *f = fopen(state_file(), "r");
 	if (!f) return;
 	while (fgets(l, sizeof l, f)) {
@@ -1602,9 +1602,22 @@ static void enter(void)
 	}
 }
 
+/* The commands work in the Ukrainian layout as well: the key that is there on a US one. */
+static int us_key(int k)
+{
+	static const struct { wchar_t c; char key; } map[] = {
+		{ L'й', 'q' }, { L'т', 'n' }, { L'з', 'p' }, { L'а', 'f' }, { L'о', 'j' }, { L'л', 'k' }, { L'.', '/' } };
+	int utf8 = k >= 0xc0 && k < 0xe0;
+	if (utf8) k = (k & 0x1f) << 6 | (getch() & 0x3f);
+	else if (k != '.') return k;		/* also the arrows and such */
+	for (size_t i = 0; i < sizeof map / sizeof *map; i++)
+		if (map[i].c == k) return map[i].key;
+	return 0;
+}
+
 static void typed_done(void)
 {
-	char t[48];
+	char t[80];
 	if (!typed[0]) return;
 	if (V->kind == L_COUNTRIES || V->kind == L_TAGS) {	/* to the next row with this text */
 		for (int i = 1; i <= V->n; i++) {
@@ -1615,7 +1628,7 @@ static void typed_done(void)
 		return;
 	}
 	if (V->kind == L_STATIONS && strstr(V->query, "&name=")) back();	/* a new search replaces the old one */
-	snprintf(t, sizeof t, "Search: %.30s", typed);
+	snprintf(t, sizeof t, "Search: %s", typed);
 	browse(t, "name", typed);
 }
 
@@ -1650,11 +1663,11 @@ static void ui(int autoplay)
 				size_t n = strlen(typed);
 				if (k == '\n' || k == '\r' || k == KEY_ENTER) { prompt = NULL; typed_done(); }
 				else if (k == 27) prompt = NULL;
-				else if (k == KEY_BACKSPACE || k == 127 || k == 8) { if (n) typed[n - 1] = 0; else prompt = NULL; }
-				else if (k >= 32 && k < 127 && n + 1 < sizeof typed) { typed[n] = k; typed[n + 1] = 0; }
+				else if (k == KEY_BACKSPACE || k == 127 || k == 8) { if (!n) prompt = NULL; else { while (n > 1 && (typed[n - 1] & 0xc0) == 0x80) n--; typed[n - 1] = 0; } }
+				else if (((k >= 32 && k < 127) || (k >= 0x80 && k < 0x100)) && n + 1 < sizeof typed) { typed[n] = k; typed[n + 1] = 0; }
 				continue;
 			}
-			switch (k) {
+			switch (us_key(k)) {
 			case KEY_UP: case 'k': V->sel--; break;
 			case KEY_DOWN: case 'j': V->sel++; break;
 			case KEY_PPAGE: V->sel -= ROWS; break;

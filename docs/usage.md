@@ -107,7 +107,7 @@ list of sources: countries, genres and the most popular stations from the
 | Space | stop, play again |
 | `+` `-` | volume |
 | `n` `p` | next, previous station |
-| `/` | search stations by name; in the lists of countries and genres, find a row |
+| `/` | search stations by name, in Cyrillic too; in the lists of countries and genres, find a row |
 | `f` | add the station to "My stations"; twice on one of yours removes it. On a country: make it yours, it gets its own row among the sources |
 | `q` | quit |
 
@@ -167,6 +167,24 @@ bright +        # brighter (bright - for darker)
 
 `BRIGHTNESS=64` in `jornada.cfg` on the card sets the level at boot; without it the level left by
 Windows CE stays. The range of the backlight itself is small (it is the same in Windows CE).
+
+## Ukrainian layout
+
+**Alt + Shift** switches between the Latin and the Ukrainian layout, on the Jornada's own screen and
+keyboard. The letters are where they are on a PC; the Jornada has no keys for `[` and `]`, so:
+
+| Letter | Key |
+|---|---|
+| х | `\`, next to з |
+| ї | Fn + і, or Fn + `'` |
+| ґ | Fn + г |
+| ' | Fn + `2` |
+| . and , | `/`, with Shift for the comma |
+
+The signs on Shift + digits are the Ukrainian ones as well: `! " № ; % : ? * ( )`. Ctrl + C and the like
+work in both layouts. Caps Lock does not affect Cyrillic. Nothing on the screen tells which layout is on.
+
+Over SSH the layout of your PC counts, not this one. To make your own layout, edit `src/mkkeymap.py`.
 
 ## Shutting down
 
