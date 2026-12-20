@@ -1,0 +1,118 @@
+From eb2fcb30964280e26fff5d68202c88918eda256a Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Sun, 20 Dec 2026 21:50:32 +0200
+Subject: [PATCH] sh: hp6xx: report the battery by what the hardware says
+
+A Jornada 680 or 690 switches off at about 630 on the ADC, but the driver
+took 486 for empty, so it would have died with a third of the battery left
+by its own count. The mains were only seen while the battery was charging:
+the other test compared a 10 bit value with more than 1023. The time left
+was twice the ADC value.
+
+Take the range, and the port bits for the mains and for charging, from the
+j6x0pwr driver of NetBSD, keep the percentage within 0 and 100, and report
+the time as unknown.
+
+Signed-off-by: Anton Isaiev <aisaiev@aisaiev.net>
+---
+ arch/sh/boards/mach-hp6xx/hp6xx_apm.c | 62 +++++++++++++--------------
+ 1 file changed, 31 insertions(+), 31 deletions(-)
+
+diff --git a/arch/sh/boards/mach-hp6xx/hp6xx_apm.c b/arch/sh/boards/mach-hp6xx/hp6xx_apm.c
+index 03e80d874..252e316e3 100644
+--- a/arch/sh/boards/mach-hp6xx/hp6xx_apm.c
++++ b/arch/sh/boards/mach-hp6xx/hp6xx_apm.c
+@@ -17,59 +17,59 @@
+ #include <mach/hp6xx.h>
+ 
+ /* percentage values */
+-#define APM_CRITICAL			10
+-#define APM_LOW				30
++#define APM_CRITICAL			5
++#define APM_LOW				15
+ 
+-/* resonably sane values */
+-#define HP680_BATTERY_MAX		898
+-#define HP680_BATTERY_MIN		486
+-#define HP680_BATTERY_AC_ON		1023
++/* ADC values, measured by Joseph Heenan for the j6x0pwr driver of NetBSD */
++#define HP680_BATTERY_MAX		910
++#define HP680_BATTERY_MIN		630
+ 
+ #define MODNAME "hp6x0_apm"
+ 
+ #define PGDR	0xa400012c
++#define PLDR	0xa4000134
++
++#define PJDR_AC_POWER_OUT		0x10
++#define PLDR_NOT_CHARGING		0x20
+ 
+ static void hp6x0_apm_get_power_status(struct apm_power_info *info)
+ {
+-	int battery, backup, charging, percentage;
+-	u8 pgdr;
++	int battery, percentage;
+ 
+-	battery		= adc_single(ADC_CHANNEL_BATTERY);
+-	backup		= adc_single(ADC_CHANNEL_BACKUP);
+-	charging	= adc_single(ADC_CHANNEL_CHARGE);
++	info->ac_line_status = (__raw_readb(PJDR) & PJDR_AC_POWER_OUT) ?
++			 APM_AC_OFFLINE : APM_AC_ONLINE;
+ 
++	/* nothing tells how long it will last */
++	info->time = -1;
++	info->units = -1;
++
++	if (__raw_readb(PGDR) & PGDR_MAIN_BATTERY_OUT) {
++		info->battery_status	= APM_BATTERY_STATUS_NOT_PRESENT;
++		info->battery_flag	= APM_BATTERY_FLAG_NOT_PRESENT;
++		info->battery_life	= -1;
++		return;
++	}
++
++	battery = adc_single(ADC_CHANNEL_BATTERY);
+ 	percentage = 100 * (battery - HP680_BATTERY_MIN) /
+ 			   (HP680_BATTERY_MAX - HP680_BATTERY_MIN);
++	percentage = clamp(percentage, 0, 100);
+ 
+-	/* % of full battery */
++	/* % of full battery, linear in the voltage */
+ 	info->battery_life = percentage;
+ 
+-	/* We want our estimates in minutes */
+-	info->units = 0;
+-
+-	/* Extremely(!!) rough estimate, we will replace this with a datalist later on */
+-	info->time = (2 * battery);
+-
+-	info->ac_line_status = (battery > HP680_BATTERY_AC_ON) ?
+-			 APM_AC_ONLINE : APM_AC_OFFLINE;
+-
+-	pgdr = __raw_readb(PGDR);
+-	if (pgdr & PGDR_MAIN_BATTERY_OUT) {
+-		info->battery_status	= APM_BATTERY_STATUS_NOT_PRESENT;
+-		info->battery_flag	= 0x80;
+-	} else if (charging < 8) {
++	if (!(__raw_readb(PLDR) & PLDR_NOT_CHARGING)) {
+ 		info->battery_status	= APM_BATTERY_STATUS_CHARGING;
+-		info->battery_flag	= 0x08;
+-		info->ac_line_status	= 0x01;
++		info->battery_flag	= APM_BATTERY_FLAG_CHARGING;
+ 	} else if (percentage <= APM_CRITICAL) {
+ 		info->battery_status	= APM_BATTERY_STATUS_CRITICAL;
+-		info->battery_flag	= 0x04;
++		info->battery_flag	= APM_BATTERY_FLAG_CRITICAL;
+ 	} else if (percentage <= APM_LOW) {
+ 		info->battery_status	= APM_BATTERY_STATUS_LOW;
+-		info->battery_flag	= 0x02;
++		info->battery_flag	= APM_BATTERY_FLAG_LOW;
+ 	} else {
+ 		info->battery_status	= APM_BATTERY_STATUS_HIGH;
+-		info->battery_flag	= 0x01;
++		info->battery_flag	= APM_BATTERY_FLAG_HIGH;
+ 	}
+ }
+ 
+-- 
+2.56.1
+

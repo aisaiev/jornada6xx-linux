@@ -40,7 +40,7 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 | SSH, SFTP | ✅ | dropbear (keys only) + `sftp-server` from OpenSSH |
 | Programs | ✅ | mc, nano, htop, wavplay, BusyBox |
 | Internet radio | ✅ | `radio`: MP3 stations over http and https, with the Radio Browser directory ([usage](docs/usage.md#internet-radio)) |
-| Power (APM) | ⚠️ | `/proc/apm`: AC/battery, charging and a rough percentage (from the voltage) work; the remaining time is meaningless |
+| Battery | ✅ | `apm` shows mains or battery, charging and the percentage (from the voltage, so a rough one); the time left is not known |
 | Sound | ✅ | 8-bit DAC, 8–44 kHz, `wavplay` ([hardware](docs/hardware.md#sound)) |
 | On/off button | ✅ | turns the screen and backlight off and on (`/etc/acpi/power`) |
 | Sleep / suspend | ❌ | hangs while suspending devices ([hardware](docs/hardware.md#sleep)) |

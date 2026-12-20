@@ -65,7 +65,7 @@ hpcboot sets the SCIF to 19200 and prints the banner `--------HPCBOOT--------`.
 | Wi-Fi | `airo_cs` (patch 0008) | Cisco AIR-PCM350, firmware 5.60.21: 11 Mbit/s, WEP; over SSH about 200 KB/s to the Jornada and 260–290 KB/s from it (690 and 680) |
 | RTC | `rtc-sh` | works with a patch |
 | Timer | `sh_tmu` | works |
-| APM | `hp6x0_apm` | `/proc/apm`: the percentage is linear in the battery voltage (ADC 486…898) and can exceed 100% while charging; the "time" is 2 × the ADC value, so it means nothing |
+| Battery | `hp6x0_apm` (patch 0012) | `apm`, `/proc/apm`: the percentage is linear in the voltage (ADC channel 3, 630 empty, 910 full); mains on PJDR bit 4, charging on PLDR bit 5, both 0 when on; the charger raises the voltage, so it reads higher then; the time left is not known |
 | Backlight | `hp680_bl` | `bright`, Fn + `-`/`=`; level 1–255 (DAC channel DA0); the range of the lamp itself is small, as in Windows CE |
 | Contrast | `hp680_bl` | `contrast`; level 0–15, pins 6..3 of port B of the HD64461 |
 | On/off button | `hp6x0_apm` (patch 0006) | `KEY_POWER` event; `acpid` runs `/etc/acpi/power` |

@@ -85,6 +85,7 @@ encryption.
 | `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–44100 Hz; 22050 is the best choice for the 8-bit DAC); `-v 40` sets the volume in percent; `-r 8000 file.raw` for raw 8-bit mono |
 | `radio` | internet radio, see [below](#internet-radio) |
 | `jornada-config` | settings in menus, see [below](#settings) |
+| `apm` | mains or battery, and how full the battery is |
 | `autostart` | start Linux by itself after a Reset, see [installing](install.md#starting-by-itself) |
 | `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |

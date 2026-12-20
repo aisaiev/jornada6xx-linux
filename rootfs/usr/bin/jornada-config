@@ -254,15 +254,15 @@ time_menu() {
 about() {
 	local ac st pct bat
 	read -r _ _ _ ac st _ pct _ < /proc/apm 2>/dev/null
-	case $ac in 0x01) bat="on mains" ;; *) bat="on battery" ;; esac
-	[ "$st" = 0x03 ] && bat="charging"
-	[ "${pct%\%}" -gt 100 ] 2>/dev/null && pct=100%	# it is only a rough one
+	case $ac in 0x01) bat=", on mains" ;; *) bat=", on battery" ;; esac
+	[ "$st" = 0x03 ] && bat=", charging"
+	[ "$st" = 0x04 ] && pct=none
 	say About "$MODEL\n
 Linux        $(uname -r)\n
 Memory       $(free | awk '$1 == "Mem:" { printf "%.1f MB, %.1f MB available", $2 / 1024, $7 / 1024 }')\n
 Card         $(df -m /mnt/cf | awk 'END { print $4 " MB of " $2 " MB free" }')\n
 System       $(df -m / | awk 'END { print $4 " MB of " $2 " MB free" }')\n
-Battery      $bat, about ${pct:-?}\n
+Battery      ${pct:-?}$bat\n
 Address      $(a=$(address); echo "${a:-no network}")\n
 Time         $(date '+%Y-%m-%d %H:%M %Z')\n\n
 github.com/aisaiev/jornada6xx-linux"

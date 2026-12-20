@@ -1,0 +1,13 @@
+#!/bin/sh
+# apm: mains or battery, and how full the battery is, from /proc/apm, in the words of apm(1) of apmd
+read -r _ _ _ ac st _ pct _ < /proc/apm || exit 1
+case $ac in 0x00) ac=Off-line ;; 0x01) ac=On-line ;; *) ac="AC unknown" ;; esac
+case $st in
+0x00) st="battery status high" ;;
+0x01) st="battery status low" ;;
+0x02) st="battery status critical" ;;
+0x03) st="battery charging" ;;
+0x04) echo "$ac, no system battery"; exit 0 ;;
+*) echo "$ac, battery status unknown"; exit 0 ;;
+esac
+echo "$ac, $st: $pct"

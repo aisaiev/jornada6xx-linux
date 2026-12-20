@@ -18,6 +18,7 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0009-sh-mm-…` | drops the old TLB entry before a new one is loaded; without it the machine can lock up at random | everyone with an SH-3 |
 | `0010-Input-hp680_ts-…` | the four icons beside the screen did nothing; they are keys now | Jornada 680/690 |
 | `0011-backlight-hp680_bl-…` | the contrast of the screen could not be set | Jornada 680/690 |
+| `0012-sh-hp6xx-…` | the battery showed about a third when it was empty, mains were not seen | Jornada 680/690 |
 
 ## 0001: sh-sci
 
@@ -112,6 +113,12 @@ lifted, so a line drawn over the edge of the screen does not press an icon.
 Four pins of port B of the HD64461 set it, 16 levels; which ones comes from the `j6x0lcd` driver of NetBSD.
 `hp680_bl` offers it as `/sys/class/lcd/hp680-lcd/contrast` and leaves the level of Windows CE (11 on our
 690) alone.
+
+## 0012: the battery
+
+The machine switches off at about 630 on the ADC, and the driver took 486 for empty. The range and the port
+bits for mains and charging come from the `j6x0pwr` driver of NetBSD. The "time left" was twice the ADC value
+and is gone.
 
 ## Still worth doing
 
