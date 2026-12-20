@@ -111,8 +111,8 @@ lifted, so a line drawn over the edge of the screen does not press an icon.
 ## 0011: the contrast
 
 Four pins of port B of the HD64461 set it, 16 levels; which ones comes from the `j6x0lcd` driver of NetBSD.
-`hp680_bl` offers it as `/sys/class/lcd/hp680-lcd/contrast` and leaves the level of Windows CE (11 on our
-690) alone.
+`hp680_bl` offers it as `/sys/class/lcd/hp680-lcd/contrast` and leaves the level of Windows CE (11 on a
+680 and a 690) alone. NetBSD says that larger values are blacker, but on both machines they are lighter.
 
 ## 0012: the battery
 

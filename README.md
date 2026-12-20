@@ -45,7 +45,7 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 | On/off button | ✅ | turns the screen and backlight off and on (`/etc/acpi/power`) |
 | Sleep / suspend | ❌ | hangs while suspending devices ([hardware](docs/hardware.md#sleep)) |
 | IrDA | ❓ | not tested yet |
-| Jornada 680 | ✅ | boot, Ethernet, Wi-Fi, SSH, sound, on/off button, Fn and brightness, serial port, memtest; about 11 MB left for programs |
+| Jornada 680 | ✅ | boot, Ethernet, Wi-Fi, SSH, sound, on/off button, Fn, brightness and contrast, the icons beside the screen, battery, reboot, serial port, memtest; about 11 MB left for programs |
 
 ## Quick start
 
