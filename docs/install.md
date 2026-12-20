@@ -93,6 +93,28 @@ In 6–7 seconds the `root@jornada:~#` prompt appears on the screen and on the s
 To return to Windows CE press **Reset**; it starts from ROM with clean settings.
 It is a good idea to run `sync` before the reset.
 
+## Starting by itself
+
+After one start by hand, run this in Linux:
+
+```bash
+autostart on        # or "autostart on 10" to wait 10 seconds; "autostart off" to undo
+```
+
+From then on a Reset leads to Linux without a single touch: Windows CE starts hpcboot, which counts
+5 seconds and boots the kernel used last. Inserting the card on the Windows CE desktop does the same.
+
+- **Take the network card out before the Reset**, with it inserted hpcboot does not start. Insert it
+  when Linux is up, the network comes up by itself.
+- **To get to Windows CE**, take the CF card out before the Reset. hpcboot opens before Windows CE has
+  calibrated the screen, and pressing a key does not stop its countdown then. Hold **Shift** while you
+  insert the card on the desktop, and hpcboot does not start.
+- The setting belongs to one machine: hpcboot remembers one kernel and one model. Before you move the
+  card to the other Jornada, run `autostart off` (or insert it there with Shift held). There, start
+  hpcboot by hand, choose the kernel and the platform, and run `autostart on` again.
+
+It works with `Autorun.inf`, described in HP's manual for the 680 and 690, and the timer of hpcboot.
+
 ## Serial console
 
 115200 8N1, no flow control, the standard HP cable (no null modem needed).

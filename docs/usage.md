@@ -48,13 +48,9 @@ date -s '2026-12-16 12:00:00' && hwclock -w -u
 ### Changing the card while running
 
 PC Cards can be swapped without a reset (tried with a D-Link DE-660CT replaced by a Cisco Aironet 350):
-
-1. `sync; ip link set eth0 down`
-2. Take the card out, wait a few seconds and insert the other one.
-3. After about five seconds run `/etc/init.d/network`.
-
-When the network is up, `network: eth0 …` appears on the screen. For Wi-Fi, the settings
-[below](#wi-fi) must be in `jornada.cfg`.
+take the card out, wait a few seconds and insert the other one. The network comes up by itself,
+`network: eth0 …` appears on the screen. The same goes for a card inserted only after Linux has started.
+For Wi-Fi, the settings [below](#wi-fi) must be in `jornada.cfg`.
 
 ## Wi-Fi
 
@@ -88,6 +84,7 @@ encryption.
 | `htop` | processes, memory |
 | `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–44100 Hz; 22050 is the best choice for the 8-bit DAC); `-v 40` sets the volume in percent; `-r 8000 file.raw` for raw 8-bit mono |
 | `radio` | internet radio, see [below](#internet-radio) |
+| `autostart` | start Linux by itself after a Reset, see [installing](install.md#starting-by-itself) |
 | `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |
 

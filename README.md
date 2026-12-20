@@ -26,6 +26,7 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 | What | 690 | Notes |
 |---|---|---|
 | Booting with hpcboot | ✅ | `hpcboot-sh3.exe` from NetBSD 10.1; the 680 needs an uncompressed kernel |
+| Starting by itself | ✅ | `autostart on`: after a Reset straight into Linux, without a touch ([how](docs/install.md#starting-by-itself)) |
 | Memory | ✅ | 690: 32 MB at `0x0d000000`; 680: 16 MB at `0x0c000000` ([hardware](docs/hardware.md#memory)) |
 | 640×240 screen, console | ✅ | `hitfb`, 16-bit colour, 80×30 text console |
 | Keyboard | ✅ | keymap fixed by a patch; Fn gives the printed symbols <code>~ &#96; { } [ ]</code>, PgUp/PgDn/Home/End and brightness ([usage](docs/usage.md#the-fn-key-and-brightness)) |

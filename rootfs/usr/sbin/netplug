@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run by uevent(8) for every kernel event: bring the network up when a PC Card network
+# adapter is inserted while the system runs.
+[ "$ACTION" = add ] && [ "$SUBSYSTEM" = net ] && [ "$INTERFACE" = eth0 ] || exit 0
+[ -e /run/network.wait ] && exit 0	# the start script is waiting for this very card
+killall udhcpc 2>/dev/null	# left over from a card that was taken out
+/etc/init.d/network

@@ -11,6 +11,7 @@ dmesg -n 4
 # the kernel font plus Cyrillic and the bars of the radio player
 setfont -C /dev/tty1 /usr/share/consolefonts/jornada.psf 2>/dev/null
 /etc/init.d/network
+uevent /usr/sbin/netplug &  # a network card inserted later
 # backlight level from the card (BRIGHTNESS=1..255), else keep the one Windows CE set
 b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^BRIGHTNESS=\([0-9]\{1,3\}\)$/\1/p')
 [ -n "$b" ] && bright "$b"
