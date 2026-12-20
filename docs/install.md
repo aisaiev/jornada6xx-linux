@@ -106,9 +106,9 @@ From then on a Reset leads to Linux without a single touch: Windows CE starts hp
 
 - **Take the network card out before the Reset**, with it inserted hpcboot does not start. Insert it
   when Linux is up, the network comes up by itself.
-- **To get to Windows CE**, take the CF card out before the Reset. hpcboot opens before Windows CE has
-  calibrated the screen, and pressing a key does not stop its countdown then. Hold **Shift** while you
-  insert the card on the desktop, and hpcboot does not start.
+- **To get to Windows CE**, hold **Shift** right after the Reset until the screen calibration appears:
+  hpcboot does not start then. The same works when you insert the card on the desktop. Once hpcboot is
+  open, pressing a key does not stop its countdown.
 - The setting belongs to one machine: hpcboot remembers one kernel and one model. Before you move the
   card to the other Jornada, run `autostart off` (or insert it there with Shift held). There, start
   hpcboot by hand, choose the kernel and the platform, and run `autostart on` again.

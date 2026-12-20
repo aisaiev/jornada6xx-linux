@@ -54,7 +54,7 @@ on)
 	status
 	[ -e /sys/class/net/eth0 ] &&
 		echo "Take the network card out before a Reset: with it inserted hpcboot does not start."
-	echo "To get to Windows CE, take the CF card out before a Reset."
+	echo "To get to Windows CE, hold Shift after a Reset until the calibration."
 	;;
 off)
 	check
