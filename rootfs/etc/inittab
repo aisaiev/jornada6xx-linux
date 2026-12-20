@@ -1,8 +1,7 @@
 ::sysinit:/etc/init.d/rcS
+::ctrlaltdel:/sbin/reboot
+::shutdown:/etc/init.d/shutdown
 ttySC1::respawn:-/bin/sh
 tty1::respawn:-/bin/sh
 tty2::respawn:-/bin/sh
 tty3::respawn:-/bin/sh
-::ctrlaltdel:/sbin/reboot
-::shutdown:/bin/sync
-::shutdown:/bin/umount -a -r

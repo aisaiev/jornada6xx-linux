@@ -11,12 +11,26 @@ dmesg -n 4
 # consoles to switch between with the icon beside the screen (SCREENS=1..6 on the card)
 n=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^SCREENS=\([1-6]\)$/\1/p')
 n=${n:-3}
-if [ "$(grep -c '^tty[0-9]' /etc/inittab)" != "$n" ]; then
-	{ sed '/^tty[0-9]/d' /etc/inittab; for t in $(seq "$n"); do echo "tty$t::respawn:-/bin/sh"; done; } > /etc/inittab.new &&
-		mv /etc/inittab.new /etc/inittab && kill -HUP 1	# init reads it again after this script
-fi
+# and one on the serial port, unless it is for something else (SERIAL=0)
+grep -q '^SERIAL=0' /mnt/cf/jornada.cfg 2>/dev/null && serial= || serial=1
+{
+	sed '/^tty/d' /etc/inittab
+	[ -n "$serial" ] && echo "ttySC1::respawn:-/bin/sh"
+	for t in $(seq "$n"); do echo "tty$t::respawn:-/bin/sh"; done
+} > /run/inittab
+cmp -s /run/inittab /etc/inittab ||
+	{ cat /run/inittab > /etc/inittab && kill -HUP 1; }	# init reads it again after this script
 # the kernel font plus Cyrillic and the bars of the radio player
 for t in $(seq "$n"); do setfont -C /dev/tty$t /usr/share/consolefonts/jornada.psf; done 2>/dev/null
+# a clean screen with the name of the system, unless the log is wanted there (VERBOSE=1 on the card)
+if ! grep -q '^VERBOSE=1' /mnt/cf/jornada.cfg 2>/dev/null; then
+	case "$(grep -m 1 'System RAM' /proc/iomem)" in
+	0d*|*' 0d'*) m=' 690' ;;
+	0c*|*' 0c'*) m=' 680' ;;
+	*) m= ;;
+	esac
+	for t in $(seq "$n"); do printf '\033[H\033[2JHP Jornada%s, Linux %s, tty%s\n\n' "$m" "$(uname -r)" "$t" > /dev/tty$t; done
+fi
 # Fn + 3 and 4: the pound and the euro sign
 loadkmap < /usr/share/keymaps/jornada.bkeymap 2>/dev/null
 /etc/init.d/network
@@ -30,5 +44,6 @@ echo "=== Jornada 6xx rootfs ($(uname -r)) ==="
 echo "root: $(grep ' / ' /proc/mounts | cut -d' ' -f1,3)   CF: /mnt/cf"
 echo "Time is 1999 after Reset without CR2032: set it from the PC (jtime.sh)."
 # the same for the contrast (CONTRAST=0..15)
+[ -n "$serial" ] || exit 0
 b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^CONTRAST=\([0-9]\{1,2\}\)$/\1/p')
 [ -n "$b" ] && contrast "$b"

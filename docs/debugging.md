@@ -14,6 +14,12 @@ English | [Українська](uk/debugging.md)
 
 The defaults are `/dev/ttyUSB0` and 115200 (`-b 19200` for the hpcboot banner and early debug kernels).
 
+## The log of the start
+
+Linux starts quietly, only errors get to the screen. `VERBOSE=1` in `jornada.cfg` on the card, or System Options → Kernel log in `jornada-config`, shows the whole
+log, and `dmesg` prints it later. The serial port always gets it, but only once `/init` runs, about 7 seconds
+after the start. To watch an earlier hang take `quiet` out of `CONFIG_CMDLINE` in `kernel/configs/`.
+
 ## If the kernel is silent
 
 The way from hpcboot to the shell is long, and it can stop at any step. What helped:

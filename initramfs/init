@@ -4,8 +4,13 @@ mount -t devtmpfs devtmpfs /dev
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 
+# the kernel starts quietly, its log is printed further down
+echo "Starting Linux..." > /dev/tty1
+
 fallback() {
+	dmesg > /dev/console
 	echo "init: $1 - staying in initramfs (BusyBox shell)"
+	echo "$1 - staying in the initramfs" > /dev/tty1
 	umount /mnt/cf 2>/dev/null
 	exec /sbin/init
 }
@@ -19,6 +24,12 @@ while [ ! -b /dev/sda1 ] && [ $i -lt 50 ]; do sleep 0.2; i=$((i+1)); done
 
 mkdir -p /mnt/cf /newroot
 mount -t vfat -o noatime /dev/sda1 /mnt/cf || fallback "cannot mount sda1"
+# the log goes to the serial port, unless that is for something else, and to the screen if asked to
+grep -q '^SERIAL=0' /mnt/cf/jornada.cfg 2>/dev/null || dmesg > /dev/console &
+if grep -q '^VERBOSE=1' /mnt/cf/jornada.cfg 2>/dev/null; then
+	dmesg -n 7
+	dmesg > /dev/tty1
+fi
 [ -f /mnt/cf/rootfs.img ] || fallback "no rootfs.img on CF"
 mount -t ext4 -o loop,noatime /mnt/cf/rootfs.img /newroot || fallback "cannot mount rootfs.img"
 [ -x /newroot/sbin/init ] || { umount /newroot; fallback "rootfs.img has no /sbin/init"; }
