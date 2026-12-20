@@ -38,6 +38,8 @@ stage_rootfs() {
 	cp "$WORK/radio/radio" "$R/usr/bin/"
 	mkdir -p "$R/usr/share/consolefonts"
 	python3 "$TOP/src/radio/mkfont.py" "$SRC/linux-$LINUX_VER/lib/fonts/font_pearl_8x8.c" "$R/usr/share/consolefonts/jornada.psf"
+	mkdir -p "$R/usr/share/keymaps"
+	python3 "$TOP/src/mkkeymap.py" "$SRC/linux-$LINUX_VER/drivers/tty/vt/defkeymap.c_shipped" "$R/usr/share/keymaps/jornada.bkeymap"
 	cp -a "$PKG/usr/share/mc" "$R/usr/share/"
 	cp -a "$PKG/usr/libexec/mc" "$R/usr/libexec/"
 	cp -a "$PKG/etc/mc" "$R/etc/"

@@ -1,8 +1,7 @@
-From 047110cafc97afe6c3fd1340371bcb4eb5bc70f7 Mon Sep 17 00:00:00 2001
+From 46c6593e64c36a5b55efd74dbc6ed8bb3c49f949 Mon Sep 17 00:00:00 2001
 From: Anton Isaiev <aisaiev@aisaiev.net>
 Date: Sat, 19 Dec 2026 18:32:00 +0200
-Subject: [PATCH 8/8] wifi: bring back the Cisco Aironet PCMCIA driver
- (airo_cs)
+Subject: [PATCH] wifi: bring back the Cisco Aironet PCMCIA driver (airo_cs)
 
 Restore drivers/net/wireless/cisco from v6.6 (removed in 6853c70ba5ed
 "wifi: remove orphaned cisco/aironet driver") for the Aironet 340/350

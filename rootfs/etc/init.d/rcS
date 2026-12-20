@@ -10,6 +10,8 @@ hostname -F /etc/hostname
 dmesg -n 4
 # the kernel font plus Cyrillic and the bars of the radio player
 setfont -C /dev/tty1 /usr/share/consolefonts/jornada.psf 2>/dev/null
+# Fn + 3 and 4: the pound and the euro sign
+loadkmap < /usr/share/keymaps/jornada.bkeymap 2>/dev/null
 /etc/init.d/network
 uevent /usr/sbin/netplug &  # a network card inserted later
 # backlight level from the card (BRIGHTNESS=1..255), else keep the one Windows CE set

@@ -141,14 +141,23 @@ CPU keeps running, and so do the network and SSH. What the button does is up to 
 | Fn + | Gives |
 |---|---|
 | `1`, `2` | `~`, `` ` `` |
+| `3`, `4` | `£`, `€` |
 | `P`, `\` | `{`, `}` |
 | `;`, `'` | `[`, `]` |
 | left shift | Caps Lock |
+| ctrl | Num Lock: the numeric keypad below, on and off |
 | ↑, ↓, ←, → | PgUp, PgDn, Home, End |
 | `-`, `=` | darker, brighter |
 
-The symbols are the ones printed on the keys in black, like `fn` itself. The printed £, € and Num Lock
-do not work yet.
+The symbols are the ones printed on the keys in black, like `fn` itself. Num Lock
+turns the right half of the keyboard into the keypad printed there in small letters:
+
+```
+7 8 9 0        7 8 9 /
+ Y U I O   →    4 5 6 *
+  H J K L        1 2 3 -
+   N M , .        0 , . +
+```
 
 ```bash
 bright          # current level, 1–255

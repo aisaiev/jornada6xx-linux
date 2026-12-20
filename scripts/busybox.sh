@@ -9,10 +9,12 @@ stage_busybox() {
 	run busybox-defconfig bb_make defconfig
 	# static; tc does not build against current kernel headers;
 	# the SHA hardware acceleration (x86 SHA-NI) does not build for other CPUs
+	# show Cyrillic and the euro sign in the shell and in ls instead of "?"
 	sed -i -e 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' \
 	       -e 's/^CONFIG_TC=y/# CONFIG_TC is not set/' \
 	       -e 's/^CONFIG_SHA1_HWACCEL=y/# CONFIG_SHA1_HWACCEL is not set/' \
-	       -e 's/^CONFIG_SHA256_HWACCEL=y/# CONFIG_SHA256_HWACCEL is not set/' .config
+	       -e 's/^CONFIG_SHA256_HWACCEL=y/# CONFIG_SHA256_HWACCEL is not set/' \
+	       -e 's/^CONFIG_LAST_SUPPORTED_WCHAR=.*/CONFIG_LAST_SUPPORTED_WCHAR=12287/' .config
 	run busybox-oldconfig bb_make oldconfig </dev/null
 	run busybox-build bb_make -j"$J"
 	rm -rf "$WORK/busybox"

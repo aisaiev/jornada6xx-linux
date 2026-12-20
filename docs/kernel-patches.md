@@ -72,7 +72,9 @@ Fn becomes `KEY_FN`; while it is held the keys give the symbols printed on them 
 Shift on a US layout, so the driver presses it for them and releases it before the next key, or fast
 typing would shift that one too. The arrows give PgUp/PgDn/Home/End, and `-` and `=` give
 `KEY_BRIGHTNESSDOWN`/`UP` (there are no dedicated brightness keys). The code sent on press is
-remembered, so the release matches it even if Fn was let go first. The driver also no longer reads
+remembered, so the release matches it even if Fn was let go first. `£` and `€` are sent as AltGr + 3
+and 4, and `src/mkkeymap.py` makes the keymap for them. Num Lock (Fn + ctrl) is handled in the driver:
+the arrows are keypad keys, and the Num Lock of the console would turn them into digits. The driver also no longer reads
 past the end of the table (144 positions are scanned, the table has 143).
 
 ## 0008: airo_cs

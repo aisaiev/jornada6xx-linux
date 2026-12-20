@@ -1,4 +1,5 @@
 export HOME=/root
+[ "$PWD" = / ] && cd		# init starts the shell in /
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin
 export PS1='\u@\h:\w# '
 export TERM=${TERM:-vt100}
