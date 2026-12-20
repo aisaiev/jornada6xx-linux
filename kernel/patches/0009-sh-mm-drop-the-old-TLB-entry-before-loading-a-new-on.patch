@@ -1,0 +1,72 @@
+From 807d77c338cc12088a5b49407046c79cfa0c747e Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Sun, 20 Dec 2026 15:26:08 +0200
+Subject: [PATCH] sh: mm: drop the old TLB entry before loading a new one on
+ SH-3
+
+A Jornada 680 (SH7709A) locked up twice within minutes of use. Interrupts
+and the network stack kept working, but no process ran any more. SysRq
+showed the same register dump 19 seconds apart: a user access in
+__copy_user() (from select()) faulting over and over with the same
+address. Only the fast path, handle_tlbmiss(), can do that without ever
+rescheduling, so it must have found a valid PTE and loaded it each time,
+without effect.
+
+The TLB can hold two entries for one page: a test at boot shows that ldtlb
+does not replace an entry for the same page in another way. SH-4 avoids
+this by flushing the old entry on an initial page write, SH-3 relies on
+MMUCR.RC pointing at it. But it does not always: a counter in
+handle_tlbmiss() found RC at another way in 2 of 9 initial page writes
+within 11 minutes of heavy load. ldtlb then leaves the old, clean entry in
+place next to the new one, and if the CPU goes on using the old one, the
+fault repeats forever. In the slow path RC is even less certain, as any TLB
+miss since the fault moves it on.
+
+So flush the entry first in both paths. With that, the same load ran
+without a lockup.
+---
+ arch/sh/mm/tlb-sh3.c  | 8 ++++++++
+ arch/sh/mm/tlbex_32.c | 4 +++-
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/arch/sh/mm/tlb-sh3.c b/arch/sh/mm/tlb-sh3.c
+index fb400afc2..d0374fb71 100644
+--- a/arch/sh/mm/tlb-sh3.c
++++ b/arch/sh/mm/tlb-sh3.c
+@@ -36,6 +36,14 @@ void __update_tlb(struct vm_area_struct *vma, unsigned long address, pte_t pte)
+ 
+ 	local_irq_save(flags);
+ 
++	/*
++	 * After a protection fault the old entry is still in the TLB. The CPU
++	 * has pointed MMUCR.RC at it, but any TLB miss since then has moved RC
++	 * on, and ldtlb would leave two entries for the same page.
++	 */
++	if (vma)
++		local_flush_tlb_one(get_asid(), address & PAGE_MASK);
++
+ 	/* Set PTEH register */
+ 	vpn = (address & MMU_VPN_MASK) | get_asid();
+ 	__raw_writel(vpn, MMU_PTEH);
+diff --git a/arch/sh/mm/tlbex_32.c b/arch/sh/mm/tlbex_32.c
+index 7d58578c1..3082614c8 100644
+--- a/arch/sh/mm/tlbex_32.c
++++ b/arch/sh/mm/tlbex_32.c
+@@ -66,11 +66,13 @@ handle_tlbmiss(struct pt_regs *regs, unsigned long error_code,
+ 
+ 	set_pte(pte, entry);
+ 
+-#if defined(CONFIG_CPU_SH4) && !defined(CONFIG_SMP)
++#if !defined(CONFIG_SMP)
+ 	/*
+ 	 * SH-4 does not set MMUCR.RC to the corresponding TLB entry in
+ 	 * the case of an initial page write exception, so we need to
+ 	 * flush it in order to avoid potential TLB entry duplication.
++	 * Do the same on SH-3, where ldtlb does not replace an entry for the
++	 * same page in another way either.
+ 	 */
+ 	if (error_code == FAULT_CODE_INITIAL)
+ 		local_flush_tlb_one(get_asid(), address & PAGE_MASK);
+-- 
+2.56.1
+

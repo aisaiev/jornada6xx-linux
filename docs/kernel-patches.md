@@ -15,6 +15,7 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0006-sh-hp6xx-…` | the on/off button did nothing; the backlight came up barely visible | Jornada 6xx |
 | `0007-Input-jornada680_kbd-…` | Fn did nothing (it was `KEY_HANJA`); Fn layer: the printed symbols, PgUp/PgDn/Home/End, brightness | Jornada 680/690 |
 | `0008-wifi-…` | brings back the driver for Cisco Aironet 340/350 Wi-Fi cards, removed from the kernel in 2023 | anyone with such a PC Card |
+| `0009-sh-mm-…` | drops the old TLB entry before a new one is loaded; without it the machine can lock up at random | everyone with an SH-3 |
 
 ## 0001: sh-sci
 
@@ -81,6 +82,18 @@ only, adapted to 7.3: without the iwspy statistics and without `cfg80211` (it wa
 convert channel numbers but takes a lot of memory). Fixes a buffer overflow: the list of networks in
 `BSSList` was written into 1 KB without a bounds check. The driver cannot do WPA, and the card itself
 cannot do AES.
+
+## 0009: the random lockup
+
+Twice a Jornada 680 stopped within minutes: ping still answered, but no program ran, neither the
+screen nor SSH. SysRq over the serial port (`dmesg -n 8` beforehand, then break and `p`) showed the
+CPU in one and the same user memory access, faulting forever.
+
+The TLB of the SH7709A happily holds two entries for one page (a test at boot confirmed it), and the
+kernel did not remove the old one first, as it does on SH-4. If the CPU keeps using the old entry,
+the fault never ends. A kernel with a counter caught it: in 11 minutes of heavy load there were 9
+first writes to a clean page, and in 2 of them the CPU pointed at another way than that of the old
+entry. With the patch the load ran for 12 minutes without a lockup.
 
 ## Still worth doing
 
