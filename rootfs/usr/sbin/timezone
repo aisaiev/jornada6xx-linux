@@ -1,0 +1,15 @@
+#!/bin/sh
+# timezone NAME: set the time zone, a name from /usr/share/jornada/timezones or a rule
+# like EET-2EEST,M3.5.0/3,M10.5.0/4. TIMEZONE= in jornada.cfg sets it at boot.
+#
+# musl reads the zone from a TZif file. It uses the rule at its end for the time after the
+# last change in the table, so this one has a single change, in 1970: the first header with
+# an empty table, the second with the change, and the rule.
+tz=$(sed -n "s|^$1  *||p" /usr/share/jornada/timezones)
+[ -n "$tz" ] || case $1 in *[0-9]*) tz=$1 ;; *) echo "timezone: unknown zone \"$1\"" >&2; exit 1 ;; esac
+z4='\0\0\0\0'
+head="TZif2$z4$z4$z4\\0\\0\\0$z4$z4$z4"		# up to the number of changes
+type="\\0\\0\\0\\001\\0\\0\\0\\004"			# one type, 4 letters for its name
+utc="$z4\\0\\0UTC\\0"
+printf "$head$z4$type$utc$head\\0\\0\\0\\001$type$z4$z4\\0$utc\\n%s\\n" "$tz" > /etc/localtime.new &&
+	mv /etc/localtime.new /etc/localtime

@@ -10,6 +10,12 @@ HOSTNAME=jornada
 #CONTRAST=11
 # Consoles to switch between with the lowest icon beside the screen, 1 to 6. Without it there are 3.
 #SCREENS=3
+# Show the kernel log on the screen during the start, to look for a fault.
+#VERBOSE=1
+# No command line and no log on the serial port, to use it for something else.
+#SERIAL=0
+# Time zone, a name from /usr/share/jornada/timezones. Without it the clock shows UTC.
+#TIMEZONE=Europe/Kyiv
 # Wi-Fi with a Cisco Aironet 340/350 PC Card: open or WEP networks only, no WPA.
 # WIFI_KEY is a WEP key, 10 or 26 hex digits; leave it out for an open network.
 # The address comes from DHCP unless WIFI_IP is set (GATEWAY and DNS above are then used too).

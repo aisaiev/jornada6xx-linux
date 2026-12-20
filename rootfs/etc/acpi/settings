@@ -1,0 +1,10 @@
+#!/bin/sh
+# The icon at the top beside the screen: jornada-config on a console of its own, and back
+# to the one it was opened from.
+C=8
+pidof jornada-config >/dev/null && exec chvt $C
+(
+	from=$(fgconsole)
+	TERM=linux openvt -c $C -s -w -- /bin/sh -c "setfont -C /dev/tty$C /usr/share/consolefonts/jornada-8x10.psf; exec jornada-config"
+	[ "$(fgconsole)" != $C ] || chvt "$from"
+) &

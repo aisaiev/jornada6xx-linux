@@ -28,7 +28,7 @@ stage_rootfs() {
 
 	# programs
 	local b
-	for b in nano htop mc; do "$T-strip" -o "$R/usr/bin/$b" "$PKG/usr/bin/$b"; done
+	for b in nano htop mc dialog; do "$T-strip" -o "$R/usr/bin/$b" "$PKG/usr/bin/$b"; done
 	for b in mcedit mcview mcdiff; do ln -sf mc "$R/usr/bin/$b"; done
 	"$T-strip" -o "$R/usr/bin/dropbearmulti" "$PKG/usr/bin/dropbearmulti"
 	for b in dropbear dbclient dropbearkey scp ssh; do ln -sf dropbearmulti "$R/usr/bin/$b"; done
@@ -38,6 +38,7 @@ stage_rootfs() {
 	cp "$WORK/radio/radio" "$R/usr/bin/"
 	mkdir -p "$R/usr/share/consolefonts"
 	python3 "$TOP/src/radio/mkfont.py" "$SRC/linux-$LINUX_VER/lib/fonts/font_pearl_8x8.c" "$R/usr/share/consolefonts/jornada.psf"
+	python3 "$TOP/src/radio/mkfont.py" "$SRC/linux-$LINUX_VER/lib/fonts/font_pearl_8x8.c" "$R/usr/share/consolefonts/jornada-8x10.psf" tall
 	mkdir -p "$R/usr/share/keymaps"
 	python3 "$TOP/src/mkkeymap.py" "$SRC/linux-$LINUX_VER/drivers/tty/vt/defkeymap.c_shipped" "$R/usr/share/keymaps/jornada.bkeymap"
 	cp -a "$PKG/usr/share/mc" "$R/usr/share/"

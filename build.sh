@@ -9,7 +9,7 @@
 #   fetch      download and check all source tarballs
 #   toolchain  binutils + GCC (sh3-linux-musl, -m3) + musl
 #   busybox    static BusyBox (initramfs and rootfs)
-#   packages   ncurses, nano, htop, dropbear, sftp-server, glib (+deps), mc
+#   packages   ncurses, nano, dialog, htop, dropbear, sftp-server, glib (+deps), mc
 #   radio      internet radio player with libmad and BearSSL
 #   kernel     Linux for the 690 and the 680, with the initramfs built in
 #   rootfs     rootfs.img (ext4)

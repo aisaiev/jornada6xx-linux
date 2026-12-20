@@ -14,6 +14,7 @@ LICENSES=(
 "musl-$MUSL_VER|MIT|COPYRIGHT"
 "ncurses-$NCURSES_VER|X11|COPYING"
 "nano-$NANO_VER|GPL-3.0-or-later|COPYING"
+"dialog-$DIALOG_VER|LGPL-2.1|COPYING"
 "htop-$HTOP_VER|GPL-2.0-or-later|COPYING"
 "mc-$MC_VER|GPL-3.0-or-later|COPYING"
 "glib-$GLIB_VER|LGPL-2.1-or-later|COPYING"

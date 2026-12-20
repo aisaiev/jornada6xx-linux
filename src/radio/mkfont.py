@@ -3,7 +3,7 @@
 """Make jornada.psf: the Pearl 8x8 font of the kernel with Cyrillic, eighths of a
 block and a few signs in place of rare CP437 characters.
 
-  mkfont.py .../lib/fonts/font_pearl_8x8.c jornada.psf
+  mkfont.py .../lib/fonts/font_pearl_8x8.c jornada.psf [tall]
 """
 import re,sys
 pearl,out=sys.argv[1:3]
@@ -89,5 +89,12 @@ where={c:i for i,u in enumerate(U) for c in u}
 for c,l in same.items(): U[ord(l)].append(c)
 for c,l in {'’':"'",'‘':"'",'ʼ':"'",'“':'"','”':'"','„':'"','–':'-','…':'.','−':'-','\u00a0':' ','№':'#'}.items(): U[ord(l)].append(c)
 U[where['─']]+=['—'] if '—' not in where else []
-b=b'\x36\x04\x02\x08'+b''.join(F)+b''.join(''.join(u).encode('utf-16le')+b'\xff\xff' for u in U)
+if len(sys.argv)>3:             # a row more above and below: 24 lines instead of 30
+    for i,u in enumerate(U):
+        c=ord(u[0]) if u else 0
+        if 0x2581<=c<=0x2588: h=((c-0x2580)*10+4)//8; F[i]=bytes(10-h)+b'\xff'*h
+        elif 0x2591<=c<=0x2593: F[i]=F[i][1:2]+F[i]+F[i][:1]
+        elif 0x2500<=c<=0x259f: F[i]=F[i][:1]+F[i]+F[i][7:]
+        else: F[i]=b'\0'+F[i]+b'\0'
+b=bytes((0x36,4,2,len(F[0])))+b''.join(F)+b''.join(''.join(u).encode('utf-16le')+b'\xff\xff' for u in U)
 open(out,'wb').write(b)

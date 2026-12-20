@@ -31,6 +31,13 @@ stage_packages() {
 	run nano-build make -j"$J"
 	run nano-install make DESTDIR="$PKG" install
 
+	log "  dialog $DIALOG_VER"
+	unpack "dialog-$DIALOG_VER.tgz" "dialog-$DIALOG_VER"
+	run dialog-configure env CFLAGS="$CFLAGS $BOOL" ./configure --host=$T --prefix=/usr \
+		--with-ncursesw --with-curses-dir="$SYS/usr" --enable-widec --disable-nls --disable-rpath-hack
+	run dialog-build make -j"$J"
+	run dialog-install make DESTDIR="$PKG" install
+
 	log "  htop $HTOP_VER"
 	unpack "htop-$HTOP_VER.tar.xz"
 	run htop-configure env CFLAGS="$CFLAGS $BOOL" ./configure --host=$T --prefix=/usr \

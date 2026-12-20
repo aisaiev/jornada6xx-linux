@@ -84,6 +84,7 @@ encryption.
 | `htop` | processes, memory |
 | `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–44100 Hz; 22050 is the best choice for the 8-bit DAC); `-v 40` sets the volume in percent; `-r 8000 file.raw` for raw 8-bit mono |
 | `radio` | internet radio, see [below](#internet-radio) |
+| `jornada-config` | settings in menus, see [below](#settings) |
 | `autostart` | start Linux by itself after a Reset, see [installing](install.md#starting-by-itself) |
 | `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |
@@ -91,6 +92,28 @@ encryption.
 The F keys on the Jornada keyboard are the icons of the top row: the first eight are F1–F8, icons
 9–11 are F9–F11. The arrows arrive as numeric keypad keys (KP8/2/4/6), which are ordinary arrows on
 the console. `del` is KPDOT. For `fn` see [below](#the-fn-key-and-brightness).
+
+## Settings
+
+![jornada-config on a Jornada 690](images/jornada-config.png)
+
+The icon at the top beside the screen or the command `jornada-config` opens the settings: addresses,
+Wi-Fi, brightness, contrast, the number of consoles, autostart, the kernel log, the serial port, the time
+zone and the clock. Choose with the arrows and Enter, Tab goes to the buttons, Esc goes back. Programs on
+the other consoles keep running.
+
+Everything is kept in `jornada.cfg` on the card, so you can edit that file as well. The time zone is
+`TIMEZONE=`, with a name like `Europe/Kyiv`; the names are in `/usr/share/jornada/timezones`. Without it
+the clock shows UTC.
+
+`Reboot` there, or the command `reboot`, restarts the Jornada. Its ROM prints "exception event code 160" and
+"cold boot", which is normal, and Windows CE starts as after a Reset. With autostart on, Linux follows by
+itself; take the network card out first, as for a Reset.
+
+The serial port has a command line at 115200 baud. `SERIAL=0` in `jornada.cfg` (System Options → Serial port) frees
+`/dev/ttySC1` for other programs from the next start on; serious errors of the kernel still go there.
+
+The Wi-Fi card cannot tell WPA networks from WEP ones. The list marks both as protected, but only WEP works.
 
 ## Internet radio
 
@@ -140,7 +163,7 @@ CPU keeps running, and so do the network and SSH. What the button does is up to 
 
 | Icon | What it does |
 |---|---|
-| settings (top) | nothing yet |
+| settings (top) | opens the [settings](#settings) |
 | ▲▲, ▼▼ | PgUp, PgDn in mc, nano, the radio and other programs; they repeat while held |
 | two windows (bottom) | the next console |
 
@@ -176,8 +199,13 @@ bright 64       # set it
 bright +        # brighter (bright - for darker)
 ```
 
+Fn and the [settings](#settings) go through 10 of these levels, with steps about even to the eye.
+
 `BRIGHTNESS=64` in `jornada.cfg` on the card sets the level at boot; without it the level left by
 Windows CE stays. The range of the backlight itself is small (it is the same in Windows CE).
+
+The contrast has 16 levels, `contrast` shows and sets it in the same way: `contrast 12`, `contrast +`.
+More is lighter. `CONTRAST=12` in `jornada.cfg` sets it at boot.
 
 ## Ukrainian layout
 
@@ -203,9 +231,6 @@ Over SSH the layout of your PC counts, not this one. To make your own layout, ed
 ```bash
 sync
 ```
-
-The contrast has 16 levels, `contrast` shows and sets it in the same way: `contrast 12`, `contrast +`.
-More is lighter. `CONTRAST=12` in `jornada.cfg` sets it at boot.
 
 and Reset. The ext4 file system in the image has a journal and survives a reset, but `sync` saves
 recovery time.

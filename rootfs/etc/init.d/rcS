@@ -33,17 +33,19 @@ if ! grep -q '^VERBOSE=1' /mnt/cf/jornada.cfg 2>/dev/null; then
 fi
 # Fn + 3 and 4: the pound and the euro sign
 loadkmap < /usr/share/keymaps/jornada.bkeymap 2>/dev/null
+tz=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^TIMEZONE=//p')
+[ -n "$tz" ] && timezone "$tz"
 /etc/init.d/network
 uevent /usr/sbin/netplug &  # a network card inserted later
 # backlight level from the card (BRIGHTNESS=1..255), else keep the one Windows CE set
 b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^BRIGHTNESS=\([0-9]\{1,3\}\)$/\1/p')
 [ -n "$b" ] && bright "$b"
+# the same for the contrast (CONTRAST=0..15)
+b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^CONTRAST=\([0-9]\{1,2\}\)$/\1/p')
+[ -n "$b" ] && contrast "$b"
 acpid  # power button, Fn + - and = -> /etc/acpi
+[ -n "$serial" ] || exit 0
 echo
 echo "=== Jornada 6xx rootfs ($(uname -r)) ==="
 echo "root: $(grep ' / ' /proc/mounts | cut -d' ' -f1,3)   CF: /mnt/cf"
 echo "Time is 1999 after Reset without CR2032: set it from the PC (jtime.sh)."
-# the same for the contrast (CONTRAST=0..15)
-[ -n "$serial" ] || exit 0
-b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^CONTRAST=\([0-9]\{1,2\}\)$/\1/p')
-[ -n "$b" ] && contrast "$b"
