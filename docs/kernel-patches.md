@@ -16,6 +16,7 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0007-Input-jornada680_kbd-…` | Fn did nothing (it was `KEY_HANJA`); Fn layer: the printed symbols, PgUp/PgDn/Home/End, brightness | Jornada 680/690 |
 | `0008-wifi-…` | brings back the driver for Cisco Aironet 340/350 Wi-Fi cards, removed from the kernel in 2023 | anyone with such a PC Card |
 | `0009-sh-mm-…` | drops the old TLB entry before a new one is loaded; without it the machine can lock up at random | everyone with an SH-3 |
+| `0010-Input-hp680_ts-…` | the four icons beside the screen did nothing; they are keys now | Jornada 680/690 |
 
 ## 0001: sh-sci
 
@@ -97,6 +98,13 @@ kernel did not remove the old one first, as it does on SH-4. If the CPU keeps us
 the fault never ends. A kernel with a counter caught it: in 11 minutes of heavy load there were 9
 first writes to a clean page, and in 2 of them the CPU pointed at another way than that of the old
 entry. With the patch the load ran for 12 minutes without a lockup.
+
+## 0010: the icons beside the screen
+
+The touch panel is wider than the LCD: on a 690 the screen ends at x = 958, and the icons read 981–988.
+The driver reports them as `KEY_CONFIG`, `KEY_PAGEUP`, `KEY_PAGEDOWN` and `KEY_CYCLEWINDOWS`, from an input
+device of their own, so that they repeat while held. What the pen has gone down on counts until it is
+lifted, so a line drawn over the edge of the screen does not press an icon.
 
 ## Still worth doing
 

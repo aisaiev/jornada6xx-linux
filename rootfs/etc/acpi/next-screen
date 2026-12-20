@@ -1,0 +1,4 @@
+#!/bin/sh
+# The icon with two windows beside the screen: the next console. How many there are is
+# up to SCREENS= in jornada.cfg, see /etc/init.d/rcS.
+chvt $(( $(fgconsole) % $(grep -c '^tty[0-9]' /etc/inittab) + 1 ))

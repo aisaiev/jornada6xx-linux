@@ -136,6 +136,17 @@ Turns the screen and the backlight off; another press turns them on again. This 
 CPU keeps running, and so do the network and SSH. What the button does is up to the
 `/etc/acpi/power` script.
 
+## The icons beside the screen
+
+| Icon | What it does |
+|---|---|
+| settings (top) | nothing yet |
+| ▲▲, ▼▼ | PgUp, PgDn in mc, nano, the radio and other programs; they repeat while held |
+| two windows (bottom) | the next console |
+
+Each console has a command line of its own: play the radio on one, keep notes in nano on another. There
+are three; `SCREENS=2` in `jornada.cfg` makes it two, up to 6 are possible. It takes effect at the next start.
+
 ## The Fn key and brightness
 
 | Fn + | Gives |
@@ -182,7 +193,8 @@ keyboard. The letters are where they are on a PC; the Jornada has no keys for `[
 | . and , | `/`, with Shift for the comma |
 
 The signs on Shift + digits are the Ukrainian ones as well: `! " № ; % : ? * ( )`. Ctrl + C and the like
-work in both layouts. Caps Lock does not affect Cyrillic. Nothing on the screen tells which layout is on.
+work in both layouts. Caps Lock does not affect Cyrillic. Nothing on the screen tells which layout is on; each
+console has its own.
 
 Over SSH the layout of your PC counts, not this one. To make your own layout, edit `src/mkkeymap.py`.
 

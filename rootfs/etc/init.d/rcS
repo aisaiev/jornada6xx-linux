@@ -8,8 +8,15 @@ mount -t tmpfs -o size=4m tmpfs /tmp
 mount -t tmpfs -o size=1m,mode=755 tmpfs /run
 hostname -F /etc/hostname
 dmesg -n 4
+# consoles to switch between with the icon beside the screen (SCREENS=1..6 on the card)
+n=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^SCREENS=\([1-6]\)$/\1/p')
+n=${n:-3}
+if [ "$(grep -c '^tty[0-9]' /etc/inittab)" != "$n" ]; then
+	{ sed '/^tty[0-9]/d' /etc/inittab; for t in $(seq "$n"); do echo "tty$t::respawn:-/bin/sh"; done; } > /etc/inittab.new &&
+		mv /etc/inittab.new /etc/inittab && kill -HUP 1	# init reads it again after this script
+fi
 # the kernel font plus Cyrillic and the bars of the radio player
-setfont -C /dev/tty1 /usr/share/consolefonts/jornada.psf 2>/dev/null
+for t in $(seq "$n"); do setfont -C /dev/tty$t /usr/share/consolefonts/jornada.psf; done 2>/dev/null
 # Fn + 3 and 4: the pound and the euro sign
 loadkmap < /usr/share/keymaps/jornada.bkeymap 2>/dev/null
 /etc/init.d/network

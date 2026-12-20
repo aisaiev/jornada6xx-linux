@@ -1,0 +1,169 @@
+From 04e0b99367693edf39f5d0e1d1a61d39caf38796 Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Sun, 20 Dec 2026 20:14:28 +0200
+Subject: [PATCH] Input: hp680_ts - report the icons beside the screen as keys
+
+The touch panel of the HP Jornada 680 and 690 is wider than the LCD, and
+four icons are printed on the part beside it: the settings, page up, page
+down and switching programs. A touch there was reported like one on the
+screen.
+
+Report them as KEY_CONFIG, KEY_PAGEUP, KEY_PAGEDOWN and KEY_CYCLEWINDOWS.
+What the pen has gone down on counts until it is lifted, so a line drawn
+over the edge of the screen does not press an icon. They are an input
+device of their own, as keys repeat while they are held and the pen does
+not.
+
+On a Jornada 690 the LCD ends at x = 958, and the icons read 981 to 988,
+with y around 180, 380, 595 and 815.
+---
+ drivers/input/touchscreen/hp680_ts_input.c | 87 ++++++++++++++++++----
+ 1 file changed, 74 insertions(+), 13 deletions(-)
+
+diff --git a/drivers/input/touchscreen/hp680_ts_input.c b/drivers/input/touchscreen/hp680_ts_input.c
+index 818f2e48b..471fc968c 100644
+--- a/drivers/input/touchscreen/hp680_ts_input.c
++++ b/drivers/input/touchscreen/hp680_ts_input.c
+@@ -18,11 +18,58 @@
+ #define	PHDR	0xa400012e
+ #define SCPDR	0xa4000136
+ 
++/*
++ * The panel is wider than the LCD: four icons are printed on the part beside
++ * it, for the settings, page up, page down and switching programs.
++ */
++#define HP680_TS_ICONS_X	970
++
++static const struct hp680_ts_icon {
++	int y_max;
++	unsigned int key;
++} hp680_ts_icons[] = {
++	{ 280,		KEY_CONFIG },
++	{ 488,		KEY_PAGEUP },
++	{ 705,		KEY_PAGEDOWN },
++	{ INT_MAX,	KEY_CYCLEWINDOWS },
++};
++
+ static void do_softint(struct work_struct *work);
+ 
+ static struct input_dev *hp680_ts_dev;
++static struct input_dev *hp680_ts_icons_dev;
+ static DECLARE_DELAYED_WORK(work, do_softint);
+ 
++static void hp680_ts_report(bool touched, int absx, int absy)
++{
++	/* what the pen has gone down on: it stays that until it is lifted */
++	static bool down;
++	static unsigned int icon;
++	int i;
++
++	if (touched && !down) {
++		icon = 0;
++		if (absx >= HP680_TS_ICONS_X) {
++			for (i = 0; absy >= hp680_ts_icons[i].y_max; i++)
++				;
++			icon = hp680_ts_icons[i].key;
++		}
++	}
++	down = touched;
++
++	if (icon) {
++		input_report_key(hp680_ts_icons_dev, icon, touched);
++		input_sync(hp680_ts_icons_dev);
++	} else {
++		input_report_key(hp680_ts_dev, BTN_TOUCH, touched);
++		if (touched) {
++			input_report_abs(hp680_ts_dev, ABS_X, absx);
++			input_report_abs(hp680_ts_dev, ABS_Y, absy);
++		}
++		input_sync(hp680_ts_dev);
++	}
++}
++
+ static void do_softint(struct work_struct *work)
+ {
+ 	int absx = 0, absy = 0;
+@@ -54,15 +101,7 @@ static void do_softint(struct work_struct *work)
+ 		touched = __raw_readb(PHDR) & PHDR_TS_PEN_DOWN;
+ 	}
+ 
+-	if (touched) {
+-		input_report_key(hp680_ts_dev, BTN_TOUCH, 1);
+-		input_report_abs(hp680_ts_dev, ABS_X, absx);
+-		input_report_abs(hp680_ts_dev, ABS_Y, absy);
+-	} else {
+-		input_report_key(hp680_ts_dev, BTN_TOUCH, 0);
+-	}
+-
+-	input_sync(hp680_ts_dev);
++	hp680_ts_report(touched, absx, absy);
+ 	enable_irq(HP680_TS_IRQ);
+ }
+ 
+@@ -76,11 +115,14 @@ static irqreturn_t hp680_ts_interrupt(int irq, void *dev)
+ 
+ static int __init hp680_ts_init(void)
+ {
+-	int err;
++	int i, err;
+ 
+ 	hp680_ts_dev = input_allocate_device();
+-	if (!hp680_ts_dev)
+-		return -ENOMEM;
++	hp680_ts_icons_dev = input_allocate_device();
++	if (!hp680_ts_dev || !hp680_ts_icons_dev) {
++		err = -ENOMEM;
++		goto fail1;
++	}
+ 
+ 	hp680_ts_dev->evbit[0] = BIT_MASK(EV_ABS) | BIT_MASK(EV_KEY);
+ 	hp680_ts_dev->keybit[BIT_WORD(BTN_TOUCH)] = BIT_MASK(BTN_TOUCH);
+@@ -93,6 +135,13 @@ static int __init hp680_ts_init(void)
+ 	hp680_ts_dev->name = "HP Jornada touchscreen";
+ 	hp680_ts_dev->phys = "hp680_ts/input0";
+ 
++	/* a device of its own, as keys repeat and the pen does not */
++	hp680_ts_icons_dev->evbit[0] = BIT_MASK(EV_KEY) | BIT_MASK(EV_REP);
++	for (i = 0; i < ARRAY_SIZE(hp680_ts_icons); i++)
++		__set_bit(hp680_ts_icons[i].key, hp680_ts_icons_dev->keybit);
++	hp680_ts_icons_dev->name = "HP Jornada touchscreen icons";
++	hp680_ts_icons_dev->phys = "hp680_ts/input1";
++
+ 	if (request_irq(HP680_TS_IRQ, hp680_ts_interrupt,
+ 			0, MODNAME, NULL) < 0) {
+ 		printk(KERN_ERR "hp680_touchscreen.c: Can't allocate irq %d\n",
+@@ -105,11 +154,22 @@ static int __init hp680_ts_init(void)
+ 	if (err)
+ 		goto fail2;
+ 
++	err = input_register_device(hp680_ts_icons_dev);
++	if (err)
++		goto fail3;
++
+ 	return 0;
+ 
++ fail3:	free_irq(HP680_TS_IRQ, NULL);
++	cancel_delayed_work_sync(&work);
++	input_unregister_device(hp680_ts_dev);
++	hp680_ts_dev = NULL;
++	goto fail1;
++
+  fail2:	free_irq(HP680_TS_IRQ, NULL);
+ 	cancel_delayed_work_sync(&work);
+- fail1:	input_free_device(hp680_ts_dev);
++ fail1:	input_free_device(hp680_ts_icons_dev);
++	input_free_device(hp680_ts_dev);
+ 	return err;
+ }
+ 
+@@ -117,6 +177,7 @@ static void __exit hp680_ts_exit(void)
+ {
+ 	free_irq(HP680_TS_IRQ, NULL);
+ 	cancel_delayed_work_sync(&work);
++	input_unregister_device(hp680_ts_icons_dev);
+ 	input_unregister_device(hp680_ts_dev);
+ }
+ 
+-- 
+2.56.1
+
