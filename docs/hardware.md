@@ -67,6 +67,7 @@ hpcboot sets the SCIF to 19200 and prints the banner `--------HPCBOOT--------`.
 | Timer | `sh_tmu` | works |
 | APM | `hp6x0_apm` | `/proc/apm`: the percentage is linear in the battery voltage (ADC 486…898) and can exceed 100% while charging; the "time" is 2 × the ADC value, so it means nothing |
 | Backlight | `hp680_bl` | `bright`, Fn + `-`/`=`; level 1–255 (DAC channel DA0); the range of the lamp itself is small, as in Windows CE |
+| Contrast | `hp680_bl` | `contrast`; level 0–15, pins 6..3 of port B of the HD64461 |
 | On/off button | `hp6x0_apm` (patch 0006) | `KEY_POWER` event; `acpid` runs `/etc/acpi/power` |
 | Sound | `sh_dac_audio` (patch 0005) | works: 8-bit DAC, 8000–44100 Hz, timer TMU2 |
 | IrDA | `sh-sci` | not tested |

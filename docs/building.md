@@ -60,7 +60,7 @@ scripts/               build stages, versions and checksums
 kernel/patches/        patches for Linux 7.3 (git format-patch)
 kernel/configs/        hp690_defconfig, hp680_defconfig
 initramfs/             /init (mounts rootfs.img from the CF card) and the rescue shell
-rootfs/                our system files: /etc, startup scripts, timesync, jinfo, wifi, bright
+rootfs/                our system files: /etc, startup scripts, timesync, jinfo, wifi, bright, contrast
 card/                  files for the root of the card: example jornada.cfg, README.TXT
 src/                   our own small programs for the Jornada (wavplay) and src/radio: the radio player,
                        its console font and the libmad patch

@@ -1,0 +1,134 @@
+From 7fa222c252ce89caf76f9b51c8c487075ee6687a Mon Sep 17 00:00:00 2001
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Sun, 20 Dec 2026 20:54:03 +0200
+Subject: [PATCH] backlight: hp680_bl - add the contrast of the LCD
+
+The contrast of the HP Jornada 680 and 690 has 16 levels, set by four pins
+of port B of the HD64461. Windows CE has a slider for it, Linux had
+nothing. Offer it through the lcd class, as hp680-lcd, and leave the level
+set by the boot loader alone.
+
+The layout of the pins comes from the j6x0lcd driver of NetBSD. It says
+that larger values are blacker; on a Jornada 690 they are lighter. Windows
+CE leaves level 11 there.
+
+Signed-off-by: Anton Isaiev <aisaiev@aisaiev.net>
+---
+ drivers/video/backlight/Kconfig    |  3 +-
+ drivers/video/backlight/hp680_bl.c | 58 ++++++++++++++++++++++++++++++
+ 2 files changed, 60 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/video/backlight/Kconfig b/drivers/video/backlight/Kconfig
+index dbf4ca23a..ae13c3bb6 100644
+--- a/drivers/video/backlight/Kconfig
++++ b/drivers/video/backlight/Kconfig
+@@ -246,10 +246,11 @@ config BACKLIGHT_OMAP1
+ config BACKLIGHT_HP680
+ 	tristate "HP Jornada 680 Backlight Driver"
+ 	depends on SH_HP6XX
++	select LCD_CLASS_DEVICE
+ 	default y
+ 	help
+ 	  If you have a HP Jornada 680, say y to enable the
+-	  backlight driver.
++	  backlight driver. It sets the contrast of the LCD as well.
+ 
+ config BACKLIGHT_HP700
+ 	tristate "HP Jornada 700 series Backlight Driver"
+diff --git a/drivers/video/backlight/hp680_bl.c b/drivers/video/backlight/hp680_bl.c
+index bab969e9b..6fc10bbd5 100644
+--- a/drivers/video/backlight/hp680_bl.c
++++ b/drivers/video/backlight/hp680_bl.c
+@@ -16,6 +16,7 @@
+ #include <linux/platform_device.h>
+ #include <linux/spinlock.h>
+ #include <linux/backlight.h>
++#include <linux/lcd.h>
+ 
+ #include <cpu/dac.h>
+ #include <mach/hp6xx.h>
+@@ -23,6 +24,7 @@
+ 
+ #define HP680_MAX_INTENSITY 255
+ #define HP680_DEFAULT_INTENSITY 10
++#define HP680_MAX_CONTRAST 15
+ 
+ static int hp680bl_suspended;
+ static int current_intensity;
+@@ -97,10 +99,59 @@ static const struct backlight_ops hp680bl_ops = {
+ 	.update_status  = hp680bl_set_intensity,
+ };
+ 
++/*
++ * The contrast is set by pins 6..3 of port B, pin 6 being the lowest bit. The
++ * data bits stay 1, and the bits are inverted: a pin is an output (1) for a
++ * zero and an input (3) for a one. On a 690 more is lighter.
++ */
++#define HP680_CONTRAST_PIN(bit)		(6 - (bit))
++#define HP680_CONTRAST_SHIFT(bit)	(HP680_CONTRAST_PIN(bit) * 2)
++
++static int hp680lcd_get_contrast(struct lcd_device *ld)
++{
++	u16 v = inw(HD64461_GPBCR);
++	int bit, contrast = 0;
++
++	for (bit = 0; bit < 4; bit++)
++		if (((v >> HP680_CONTRAST_SHIFT(bit)) & 3) != 1)
++			contrast |= 1 << bit;
++
++	return contrast;
++}
++
++static int hp680lcd_set_contrast(struct lcd_device *ld, int contrast)
++{
++	unsigned long flags;
++	int bit;
++	u16 v;
++
++	contrast = clamp(contrast, 0, HP680_MAX_CONTRAST);
++
++	spin_lock_irqsave(&bl_lock, flags);
++	v = inw(HD64461_GPBDR);
++	outw(v | HD64461_GPBDR_LCD_CONTRAST_MASK, HD64461_GPBDR);
++
++	v = inw(HD64461_GPBCR);
++	for (bit = 0; bit < 4; bit++) {
++		v &= ~(3 << HP680_CONTRAST_SHIFT(bit));
++		v |= (contrast & (1 << bit) ? 3 : 1) << HP680_CONTRAST_SHIFT(bit);
++	}
++	outw(v, HD64461_GPBCR);
++	spin_unlock_irqrestore(&bl_lock, flags);
++
++	return 0;
++}
++
++static const struct lcd_ops hp680lcd_ops = {
++	.get_contrast	= hp680lcd_get_contrast,
++	.set_contrast	= hp680lcd_set_contrast,
++};
++
+ static int hp680bl_probe(struct platform_device *pdev)
+ {
+ 	struct backlight_properties props;
+ 	struct backlight_device *bd;
++	struct lcd_device *ld;
+ 
+ 	memset(&props, 0, sizeof(struct backlight_properties));
+ 	props.type = BACKLIGHT_RAW;
+@@ -119,6 +170,13 @@ static int hp680bl_probe(struct platform_device *pdev)
+ 				       HP680_DEFAULT_INTENSITY;
+ 	hp680bl_send_intensity(bd);
+ 
++	/* the contrast stays as the boot loader has set it, too */
++	ld = devm_lcd_device_register(&pdev->dev, "hp680-lcd", &pdev->dev,
++				      NULL, &hp680lcd_ops);
++	if (IS_ERR(ld))
++		return PTR_ERR(ld);
++	ld->props.max_contrast = HP680_MAX_CONTRAST;
++
+ 	return 0;
+ }
+ 
+-- 
+2.56.1
+

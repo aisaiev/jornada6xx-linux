@@ -29,3 +29,6 @@ echo
 echo "=== Jornada 6xx rootfs ($(uname -r)) ==="
 echo "root: $(grep ' / ' /proc/mounts | cut -d' ' -f1,3)   CF: /mnt/cf"
 echo "Time is 1999 after Reset without CR2032: set it from the PC (jtime.sh)."
+# the same for the contrast (CONTRAST=0..15)
+b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^CONTRAST=\([0-9]\{1,2\}\)$/\1/p')
+[ -n "$b" ] && contrast "$b"

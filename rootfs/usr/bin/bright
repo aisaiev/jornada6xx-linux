@@ -1,15 +1,16 @@
 #!/bin/sh
-# bright [N | + | -]: LCD backlight level, 1..255 (Fn + - and Fn + = call "bright -" and "bright +").
+# bright [N | + | - | steps]: LCD backlight level, 1..255 (Fn + - and Fn + = call "bright -" and "bright +").
 # Without arguments prints the current level. BRIGHTNESS=N in /mnt/cf/jornada.cfg sets it at boot.
 d=/sys/class/backlight/hp680-bl
 cur=$(cat $d/brightness) || exit 1
-# steps roughly even to the eye: small at the dark end, big at the bright end
-steps="4 8 12 16 24 32 48 64 96 128 192 255"
+# the levels 1 to 10 of jornada-config and Fn, roughly even to the eye: small steps at the dark end
+steps="4 8 14 22 32 46 64 90 125 255"
 case "$1" in
 "")	echo "$cur"; exit 0 ;;
+steps)	echo "$steps"; exit 0 ;;
 +)	new=$cur; for s in $steps; do [ "$s" -gt "$cur" ] && { new=$s; break; }; done ;;
 -)	new=$cur; for s in $steps; do [ "$s" -lt "$cur" ] && new=$s; done ;;
-*[!0-9]*) echo "usage: bright [1..255 | + | -]" >&2; exit 1 ;;
+*[!0-9]*) echo "usage: bright [1..255 | + | - | steps]" >&2; exit 1 ;;
 *)	new=$1
 	[ "$new" -ge 1 ] && [ "$new" -le 255 ] || { echo "bright: 1..255" >&2; exit 1; } ;;
 esac

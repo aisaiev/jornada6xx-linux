@@ -17,6 +17,7 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0008-wifi-…` | brings back the driver for Cisco Aironet 340/350 Wi-Fi cards, removed from the kernel in 2023 | anyone with such a PC Card |
 | `0009-sh-mm-…` | drops the old TLB entry before a new one is loaded; without it the machine can lock up at random | everyone with an SH-3 |
 | `0010-Input-hp680_ts-…` | the four icons beside the screen did nothing; they are keys now | Jornada 680/690 |
+| `0011-backlight-hp680_bl-…` | the contrast of the screen could not be set | Jornada 680/690 |
 
 ## 0001: sh-sci
 
@@ -105,6 +106,12 @@ The touch panel is wider than the LCD: on a 690 the screen ends at x = 958, and 
 The driver reports them as `KEY_CONFIG`, `KEY_PAGEUP`, `KEY_PAGEDOWN` and `KEY_CYCLEWINDOWS`, from an input
 device of their own, so that they repeat while held. What the pen has gone down on counts until it is
 lifted, so a line drawn over the edge of the screen does not press an icon.
+
+## 0011: the contrast
+
+Four pins of port B of the HD64461 set it, 16 levels; which ones comes from the `j6x0lcd` driver of NetBSD.
+`hp680_bl` offers it as `/sys/class/lcd/hp680-lcd/contrast` and leaves the level of Windows CE (11 on our
+690) alone.
 
 ## Still worth doing
 

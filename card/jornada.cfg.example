@@ -6,6 +6,8 @@ DNS=192.168.1.1
 HOSTNAME=jornada
 # Backlight level 1..255 (Fn + - and Fn + = change it). Without it Linux keeps the Windows CE level.
 #BRIGHTNESS=64
+# Contrast, 0..15, more is lighter. Without it the one of Windows CE stays.
+#CONTRAST=11
 # Consoles to switch between with the lowest icon beside the screen, 1 to 6. Without it there are 3.
 #SCREENS=3
 # Wi-Fi with a Cisco Aironet 340/350 PC Card: open or WEP networks only, no WPA.

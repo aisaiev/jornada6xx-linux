@@ -60,7 +60,7 @@ scripts/               етапи збирання, версії й контро
 kernel/patches/        патчі до Linux 7.3 (git format-patch)
 kernel/configs/        hp690_defconfig, hp680_defconfig
 initramfs/             /init (монтує rootfs.img з CF) і аварійна оболонка
-rootfs/                наші файли системи: /etc, скрипти старту, timesync, jinfo, wifi, bright
+rootfs/                наші файли системи: /etc, скрипти старту, timesync, jinfo, wifi, bright, contrast
 card/                  файли для кореня картки: приклад jornada.cfg, README.TXT
 src/                   наші маленькі програми для Jornada (wavplay) і src/radio: радіоплеєр,
                        консольний шрифт для нього і патч libmad

@@ -1,0 +1,15 @@
+#!/bin/sh
+# contrast [N | + | -]: LCD contrast, 0..15, more is lighter. Without arguments prints the current one.
+# CONTRAST=N in /mnt/cf/jornada.cfg sets it at boot.
+d=/sys/class/lcd/hp680-lcd
+cur=$(cat $d/contrast) || exit 1
+case "$1" in
+"")	echo "$cur"; exit 0 ;;
++)	new=$((cur + 1)) ;;
+-)	new=$((cur - 1)) ;;
+*[!0-9]*) echo "usage: contrast [0..15 | + | -]" >&2; exit 1 ;;
+*)	new=$1
+	[ "$new" -le 15 ] || { echo "contrast: 0..15" >&2; exit 1; } ;;
+esac
+[ "$new" -ge 0 ] && [ "$new" -le 15 ] || exit 0
+echo "$new" > $d/contrast

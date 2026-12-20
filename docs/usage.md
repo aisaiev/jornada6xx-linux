@@ -204,5 +204,8 @@ Over SSH the layout of your PC counts, not this one. To make your own layout, ed
 sync
 ```
 
+The contrast has 16 levels, `contrast` shows and sets it in the same way: `contrast 12`, `contrast +`.
+More is lighter. `CONTRAST=12` in `jornada.cfg` sets it at boot.
+
 and Reset. The ext4 file system in the image has a journal and survives a reset, but `sync` saves
 recovery time.
