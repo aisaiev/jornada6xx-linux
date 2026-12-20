@@ -22,6 +22,8 @@ LICENSES=(
 "openssh-$OPENSSH_VER|BSD and others (sftp-server)|LICENCE"
 "zlib-$ZLIB_VER|Zlib|LICENSE"
 "libffi-$LIBFFI_VER|MIT|LICENSE"
+"libmad-$LIBMAD_VER|GPL-2.0-or-later|COPYING"
+"bearssl-$BEARSSL_VER|MIT|LICENSE.txt"
 "gcc-$GCC_VER|GPL-3.0 with the runtime library exception (libgcc)|COPYING.RUNTIME"
 )
 

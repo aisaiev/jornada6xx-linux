@@ -62,7 +62,8 @@ kernel/configs/        hp690_defconfig, hp680_defconfig
 initramfs/             /init (mounts rootfs.img from the CF card) and the rescue shell
 rootfs/                our system files: /etc, startup scripts, timesync, jinfo, wifi, bright
 card/                  files for the root of the card: example jornada.cfg, README.TXT
-src/                   our own small programs for the Jornada (wavplay)
+src/                   our own small programs for the Jornada (wavplay) and src/radio: the radio player,
+                       its console font and the libmad patch
 licenses/              license texts missing from the source tarballs (hpcboot)
 tools/                 PC utilities: serial console, file upload, memtest
 docs/                  documentation (Ukrainian version in docs/uk/)

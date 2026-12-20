@@ -1,0 +1,27 @@
+Fixed-point multiplication for SuperH (SH-2 and later): dmuls.l instead of the
+portable C version, which is slow or loses precision. Build with -DFPM_SH3 -DOPT_SPEED.
+
+--- a/mad.h.in
++++ b/mad.h.in
+@@ -388,6 +388,21 @@
+ 
+ /* --- PowerPC ------------------------------------------------------------- */
+ 
++# elif defined(FPM_SH3)
++/* 32x32->64 multiply; only the high word is kept, which leaves 24 fraction bits */
++#  define mad_f_mul(x, y)  \
++    ({ mad_fixed_t __h;  \
++       asm ("dmuls.l	%1,%2\n\tsts	mach,%0"  \
++	    : "=r" (__h) : "r" ((mad_fixed_t) (x)), "r" ((mad_fixed_t) (y))  \
++	    : "mach", "macl");  \
++       __h << 4;  \
++    })
++/* sums are kept in lo, already scaled */
++#  define MAD_F_ML0(hi, lo, x, y)	((lo)  = mad_f_mul((x), (y)))
++#  define MAD_F_MLA(hi, lo, x, y)	((lo) += mad_f_mul((x), (y)))
++#  define MAD_F_MLN(hi, lo)		((lo)  = -(lo))
++#  define MAD_F_MLZ(hi, lo)		((void) (hi), (mad_fixed_t) (lo))
++
+ # elif defined(FPM_PPC)
+ 
+ /*

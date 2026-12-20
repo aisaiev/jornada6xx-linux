@@ -10,6 +10,7 @@
 #   toolchain  binutils + GCC (sh3-linux-musl, -m3) + musl
 #   busybox    static BusyBox (initramfs and rootfs)
 #   packages   ncurses, nano, htop, dropbear, sftp-server, glib (+deps), mc
+#   radio      internet radio player with libmad and BearSSL
 #   kernel     Linux for the 690 and the 680, with the initramfs built in
 #   rootfs     rootfs.img (ext4)
 #   card       out/card/: everything that goes on the CF card
@@ -32,11 +33,11 @@ export PATH=$TC/bin:$WORK/venv/bin:$PATH
 
 . "$TOP/scripts/versions.sh"
 . "$TOP/scripts/common.sh"
-for s in toolchain busybox packages kernel rootfs card release; do
+for s in toolchain busybox packages radio kernel rootfs card release; do
 	. "$TOP/scripts/$s.sh"
 done
 
-ALL_STAGES="fetch toolchain busybox packages kernel rootfs card"
+ALL_STAGES="fetch toolchain busybox packages radio kernel rootfs card"
 FORCE=0
 [ "${1:-}" = "-f" ] && { FORCE=1; shift; }
 STAGES=${*:-$ALL_STAGES}

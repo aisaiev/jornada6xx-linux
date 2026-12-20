@@ -35,6 +35,9 @@ stage_rootfs() {
 	"$T-strip" -o "$R/usr/libexec/sftp-server" "$PKG/usr/libexec/sftp-server"
 	# our own small programs (src/)
 	"$T-gcc" -Os -m3 -Wall -s -o "$R/usr/bin/wavplay" "$TOP/src/wavplay.c"
+	cp "$WORK/radio/radio" "$R/usr/bin/"
+	mkdir -p "$R/usr/share/consolefonts"
+	python3 "$TOP/src/radio/mkfont.py" "$SRC/linux-$LINUX_VER/lib/fonts/font_pearl_8x8.c" "$R/usr/share/consolefonts/jornada.psf"
 	cp -a "$PKG/usr/share/mc" "$R/usr/share/"
 	cp -a "$PKG/usr/libexec/mc" "$R/usr/libexec/"
 	cp -a "$PKG/etc/mc" "$R/etc/"

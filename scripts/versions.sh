@@ -16,6 +16,8 @@ PCRE2_VER=10.45
 LIBFFI_VER=3.5.2
 GLIB_VER=2.84.4
 MC_VER=4.8.33
+LIBMAD_VER=0.16.4
+BEARSSL_VER=0.6
 
 GNU=https://ftpmirror.gnu.org/gnu
 
@@ -36,6 +38,8 @@ SOURCES=(
 "libffi-$LIBFFI_VER.tar.gz|https://github.com/libffi/libffi/releases/download/v$LIBFFI_VER/libffi-$LIBFFI_VER.tar.gz|f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc"
 "glib-$GLIB_VER.tar.xz|https://download.gnome.org/sources/glib/${GLIB_VER%.*}/glib-$GLIB_VER.tar.xz|8a9ea10943c36fc117e253f80c91e477b673525ae45762942858aef57631bb90"
 "mc-$MC_VER.tar.xz|https://ftp.osuosl.org/pub/midnightcommander/mc-$MC_VER.tar.xz|cae149d42f844e5185d8c81d7db3913a8fa214c65f852200a9d896b468af164c"
+"libmad-$LIBMAD_VER.tar.gz|https://codeberg.org/tenacityteam/libmad/releases/download/$LIBMAD_VER/libmad-$LIBMAD_VER.tar.gz|0f6bfb36c554075494b5fc2c646d08de7364819540f23bab30ae73fa1b5cfe65"
+"bearssl-$BEARSSL_VER.tar.gz|https://bearssl.org/bearssl-$BEARSSL_VER.tar.gz|6705bba1714961b41a728dfc5debbe348d2966c117649392f8c8139efc83ff14"
 )
 
 # Boot loader from the NetBSD/hpcsh release (SH3 build), SHA-512 from NetBSD's SHA512 file.

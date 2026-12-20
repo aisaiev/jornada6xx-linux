@@ -13,9 +13,10 @@ Windows CE у ПЗП лишається недоторканою: поверне
 
 ![HP Jornada 690 з Wi-Fi картою Cisco під Linux 7.3, на екрані прогноз погоди](docs/images/jornada690-wifi.jpg)
 
-*Jornada 690 з погодою, отриманою по Wi-Fi через карту Cisco Aironet 350. Нижче: htop і Midnight Commander.*
+*Jornada 690 з погодою, отриманою по Wi-Fi через карту Cisco Aironet 350. Нижче: інтернет-радіо, htop і Midnight Commander.*
 
 <p>
+  <img src="docs/images/radio.png" width="98.5%" alt="Інтернет-радіо на консолі Jornada">
   <img src="docs/images/htop.png" width="49%" alt="htop на консолі Jornada">
   <img src="docs/images/mc.png" width="49%" alt="Midnight Commander на консолі Jornada">
 </p>
@@ -36,6 +37,7 @@ Windows CE у ПЗП лишається недоторканою: поверне
 | Wi-Fi | ✅ | Cisco Aironet 350 (`airo_cs`), лише відкриті мережі та WEP, без WPA ([usage](docs/uk/usage.md#wi-fi)) |
 | SSH, SFTP | ✅ | dropbear (лише ключі) + `sftp-server` з OpenSSH |
 | Програми | ✅ | mc, nano, htop, wavplay, BusyBox |
+| Інтернет-радіо | ✅ | `radio`: станції MP3 через http і https, довідник Radio Browser ([usage](docs/uk/usage.md#інтернет-радіо)) |
 | Живлення (APM) | ⚠️ | `/proc/apm`: мережа/батарея, зарядка і відсотки (з напруги, грубо) — так; час роботи — вигаданий |
 | Звук | ✅ | 8-бітний ЦАП, 8–44 кГц, `wavplay` ([hardware](docs/uk/hardware.md#звук)) |
 | Кнопка on/off | ✅ | гасить і вмикає екран з підсвіткою (`/etc/acpi/power`) |

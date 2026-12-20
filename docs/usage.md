@@ -87,12 +87,41 @@ encryption.
 | `nano` | editor |
 | `htop` | processes, memory |
 | `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–44100 Hz; 22050 is the best choice for the 8-bit DAC); `-v 40` sets the volume in percent; `-r 8000 file.raw` for raw 8-bit mono |
+| `radio` | internet radio, see [below](#internet-radio) |
 | `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |
 
 The F keys on the Jornada keyboard are the icons of the top row: the first eight are F1–F8, icons
 9–11 are F9–F11. The arrows arrive as numeric keypad keys (KP8/2/4/6), which are ordinary arrows on
 the console. `del` is KPDOT. For `fn` see [below](#the-fn-key-and-brightness).
+
+## Internet radio
+
+![The player on a Jornada 690](images/radio.png)
+
+`radio` looks and works like [cliamp](https://github.com/bjarneo/cliamp). The first start opens the
+list of sources: countries, genres and the most popular stations from the
+[Radio Browser](https://www.radio-browser.info) directory. Later it opens the list you left.
+
+| Key | What it does |
+|---|---|
+| ↑ ↓, Enter | choose; open a list or play a station |
+| Esc | between the playlist and the sources |
+| Space | stop, play again |
+| `+` `-` | volume |
+| `n` `p` | next, previous station |
+| `/` | search stations by name; in the lists of countries and genres, find a row |
+| `f` | add the station to "My stations"; twice on one of yours removes it. On a country: make it yours, it gets its own row among the sources |
+| `q` | quit |
+
+"My stations" are the file `radio.txt` on the card. You can write it by hand, one station per line:
+`name | address`; lines with `#` are skipped. The player reads it when it starts.
+
+- Only MP3 stations work, the directory lists no others. Some stations in it do not answer.
+- The certificate of an `https` station is not checked: do not take it for a secure connection.
+- A station takes about 45–55% of the CPU of a 690, 320 kbit/s over https about 70%.
+- The small speaker cannot play bass, it only rattles, so everything below about 250 Hz is cut.
+- `radio http://…` starts with that address; `radio -n http://…` plays without the screen.
 
 ## Memory
 

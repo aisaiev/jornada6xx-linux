@@ -13,9 +13,10 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 
 ![HP Jornada 690 with a Cisco Wi-Fi card running Linux 7.3, a weather forecast on its screen](docs/images/jornada690-wifi.jpg)
 
-*A Jornada 690 showing the weather it fetched over Wi-Fi with a Cisco Aironet 350 card. Below: htop and Midnight Commander.*
+*A Jornada 690 showing the weather it fetched over Wi-Fi with a Cisco Aironet 350 card. Below: the internet radio player, htop and Midnight Commander.*
 
 <p>
+  <img src="docs/images/radio.png" width="98.5%" alt="Internet radio player on the Jornada console">
   <img src="docs/images/htop.png" width="49%" alt="htop on the Jornada console">
   <img src="docs/images/mc.png" width="49%" alt="Midnight Commander on the Jornada console">
 </p>
@@ -36,6 +37,7 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 | Wi-Fi | ✅ | Cisco Aironet 350 (`airo_cs`), open and WEP networks only, no WPA ([usage](docs/usage.md#wi-fi)) |
 | SSH, SFTP | ✅ | dropbear (keys only) + `sftp-server` from OpenSSH |
 | Programs | ✅ | mc, nano, htop, wavplay, BusyBox |
+| Internet radio | ✅ | `radio`: MP3 stations over http and https, with the Radio Browser directory ([usage](docs/usage.md#internet-radio)) |
 | Power (APM) | ⚠️ | `/proc/apm`: AC/battery, charging and a rough percentage (from the voltage) work; the remaining time is meaningless |
 | Sound | ✅ | 8-bit DAC, 8–44 kHz, `wavplay` ([hardware](docs/hardware.md#sound)) |
 | On/off button | ✅ | turns the screen and backlight off and on (`/etc/acpi/power`) |
