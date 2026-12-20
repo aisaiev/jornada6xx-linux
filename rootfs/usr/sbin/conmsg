@@ -1,6 +1,11 @@
 #!/bin/sh
 # conmsg TEXT: print a message on every console, the screen and the serial port.
 # /dev/console alone is only the last console=, the serial port.
+#
+# The shell may already wait there for a command, so the message goes on a line of
+# its own above the prompt: make sure that there is a line below (ESC D, ESC M), save
+# the cursor, insert a line, print, and return to the prompt one line lower.
+text=$(echo "$*" | tr '\n' ' ')
 for t in $(cat /sys/class/tty/console/active); do
-	echo "$*" > /dev/$t
+	printf '\033D\033M\0337\r\033[L%.79s\0338\033[B' "$text" > /dev/$t
 done 2>/dev/null

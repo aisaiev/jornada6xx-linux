@@ -44,9 +44,13 @@ stage_rootfs() {
 	done
 
 	# terminal descriptions, compiled with the host's tic
-	for b in linux vt100 vt102 vt220 xterm xterm-256color screen; do
+	for b in vt100 vt102 vt220 xterm xterm-256color screen; do
 		infocmp -x "$b" | tic -x -o "$R/usr/share/terminfo" - 2>/dev/null
 	done
+
+	# The console has no second screen to go back to, so programs left their last
+	# one behind on exit: let them clear it instead (rmcup).
+	{ infocmp -x linux; printf '\tsmcup=\\E[H\\E[J, rmcup=\\E[0m\\E[H\\E[J,\n'; } | tic -x -o "$R/usr/share/terminfo" - 2>/dev/null
 
 	# our configuration and scripts
 	cp -a "$TOP/rootfs/." "$R/"
