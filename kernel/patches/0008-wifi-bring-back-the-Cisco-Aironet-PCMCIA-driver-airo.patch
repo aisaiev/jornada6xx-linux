@@ -1,4 +1,4 @@
-From bc58e2d1e8c4caaad50bf5452b64a65d810ef602 Mon Sep 17 00:00:00 2001
+From 047110cafc97afe6c3fd1340371bcb4eb5bc70f7 Mon Sep 17 00:00:00 2001
 From: Anton Isaiev <aisaiev@aisaiev.net>
 Date: Sat, 19 Dec 2026 18:32:00 +0200
 Subject: [PATCH 8/8] wifi: bring back the Cisco Aironet PCMCIA driver

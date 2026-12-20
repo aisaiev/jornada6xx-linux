@@ -86,7 +86,7 @@ encryption.
 | `mc` | Midnight Commander; `mcedit`, `mcview` |
 | `nano` | editor |
 | `htop` | processes, memory |
-| `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–22050 Hz); `-r 8000 file.raw` for raw 8-bit mono |
+| `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–44100 Hz; 22050 is the best choice for the 8-bit DAC); `-v 40` sets the volume in percent; `-r 8000 file.raw` for raw 8-bit mono |
 | `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |
 

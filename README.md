@@ -37,7 +37,7 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 | SSH, SFTP | ✅ | dropbear (keys only) + `sftp-server` from OpenSSH |
 | Programs | ✅ | mc, nano, htop, wavplay, BusyBox |
 | Power (APM) | ⚠️ | `/proc/apm`: AC/battery, charging and a rough percentage (from the voltage) work; the remaining time is meaningless |
-| Sound | ✅ | 8-bit DAC, 8–22 kHz, `wavplay`; a slight rasp ([hardware](docs/hardware.md#sound)) |
+| Sound | ✅ | 8-bit DAC, 8–44 kHz, `wavplay` ([hardware](docs/hardware.md#sound)) |
 | On/off button | ✅ | turns the screen and backlight off and on (`/etc/acpi/power`) |
 | Sleep / suspend | ❌ | hangs while suspending devices ([hardware](docs/hardware.md#sleep)) |
 | IrDA | ❓ | not tested yet |

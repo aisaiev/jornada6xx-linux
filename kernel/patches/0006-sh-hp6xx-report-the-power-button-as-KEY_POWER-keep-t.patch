@@ -1,7 +1,7 @@
-From 419ca091cced0da752fdafb8360df606b64445ee Mon Sep 17 00:00:00 2001
+From f88780d53ba0e89d9edec1bc58184937022995b7 Mon Sep 17 00:00:00 2001
 From: Anton Isaiev <aisaiev@aisaiev.net>
 Date: Wed, 16 Dec 2026 19:07:20 +0200
-Subject: [PATCH] sh: hp6xx: report the power button as KEY_POWER, keep the
+Subject: [PATCH 6/8] sh: hp6xx: report the power button as KEY_POWER, keep the
  backlight level
 
 hp6xx_apm: the power button handler only queued an APM suspend

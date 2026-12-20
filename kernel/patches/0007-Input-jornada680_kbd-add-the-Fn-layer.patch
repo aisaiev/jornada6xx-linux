@@ -1,4 +1,4 @@
-From f122105f64d5f9fcbd103e52b90bebb751e12a63 Mon Sep 17 00:00:00 2001
+From 278de3299405318f29b247011b17b82f24b682d5 Mon Sep 17 00:00:00 2001
 From: Anton Isaiev <aisaiev@aisaiev.net>
 Date: Wed, 16 Dec 2026 19:21:34 +0200
 Subject: [PATCH 7/8] Input: jornada680_kbd: add the Fn layer

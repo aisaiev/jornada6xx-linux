@@ -68,35 +68,36 @@ hpcboot sets the SCIF to 19200 and prints the banner `--------HPCBOOT--------`.
 | APM | `hp6x0_apm` | `/proc/apm`: the percentage is linear in the battery voltage (ADC 486…898) and can exceed 100% while charging; the "time" is 2 × the ADC value, so it means nothing |
 | Backlight | `hp680_bl` | `bright`, Fn + `-`/`=`; level 1–255 (DAC channel DA0); the range of the lamp itself is small, as in Windows CE |
 | On/off button | `hp6x0_apm` (patch 0006) | `KEY_POWER` event; `acpid` runs `/etc/acpi/power` |
-| Sound | `sh_dac_audio` (patch 0005) | works: 8-bit DAC, 8000–22050 Hz, timer TMU2 |
+| Sound | `sh_dac_audio` (patch 0005) | works: 8-bit DAC, 8000–44100 Hz, timer TMU2 |
 | IrDA | `sh-sci` | not tested |
 
 ## Sound
 
 Sound goes through channel 1 of the CPU's DAC (`DADR1`); bit 0 of `GPADR` in the HD64461 turns the
 speaker on (0 = on). DAC channel 0 is the backlight brightness, leave it alone. The DAC has no buffer
-and no DMA: the CPU writes every sample (8-bit unsigned) in an interrupt.
+and no clock of its own: every sample (8-bit unsigned) has to be written at exactly the right moment,
+and any unevenness is heard as a rasp.
 
 - The stock kernel driver armed a high-resolution timer for every sample (8000 times a second), and
-  on a 133 MHz SH3 the handler could not keep up: the system hung and the sound came out as noise.
-  Patch 0005 gives the driver the spare channel TMU2, which ticks at the right rate by itself.
-- The remaining **rasp** is uneven timing of the writes: the interrupt is 16–32 µs late, and for
-  about 2–3% of the samples (behind the system tick) up to 120 µs late. A tone written with
-  interrupts off and exact timing sounds clean, as in Windows CE. The driver waits for a fixed moment
-  after the timer tick (`hold_us`, 30 µs), which removes most of the rasp.
-- The price is CPU time while something is playing: the interrupt for each sample alone costs about
-  50 µs on the SH3. Programs are left with about 60% of the CPU at 8000 Hz and 35% at 16000 Hz;
-  `hold_us=30` takes a few more percent at 8000 Hz and noticeably more at 16000 Hz (about 20% is
-  left). So 8000–11025 Hz is a sensible choice.
-- The kernel is built tickless (`NO_HZ_IDLE`) with `HZ=100`, so the system tick disturbs the sound
-  less often.
+  on a 133 MHz SH3 that could not keep up: the system hung and the sound came out as noise.
+- With a timer channel of its own (TMU2) and an ordinary interrupt it played, but with a rasp: Linux on
+  the SH3 does not nest interrupts, so a sample waited for whatever the kernel was doing, up to 120 µs.
+- Now (patch 0005) the DAC has **interrupt level 15 to itself**. "Interrupts off" in the kernel means
+  level 14, so nothing holds this one off. It is handled in 26 instructions right at the interrupt
+  vector: write a sample, advance the pointer, return. The sound is clean, also while the CF card and
+  the network are busy.
 
-```
-cat /sys/module/snd_sh_dac_audio/parameters/hold_us          # 30
-echo 0 > /sys/module/snd_sh_dac_audio/parameters/hold_us     # less load, more rasp
-```
+Share of the CPU left for programs while playing: 90% at 8000 Hz, 88% at 22050 Hz, 86% at 44100 Hz.
+The kernel is built tickless (`NO_HZ_IDLE`) with `HZ=100`.
 
-Perfect sound is probably only possible with timer-driven DMA, which has not been explored yet.
+If loud notes rasp and quiet ones do not, it is the speaker: that is how one old Jornada 680 sounds with
+the same code that is clean on a 690. Turn it down with `wavplay -v`.
+
+**What did not work: DMA.** The DMA controller has a compare match timer (CMT, `0xa4000070`) that can
+pace it, so it can feed the DAC with no CPU at all (`CHCR.RS` = `0xf`; the module is stopped at boot,
+bit 4 of `STBCR2` at `0xffffff88`). It sounds just as clean, but while it runs the CPU now and then
+reads wrong data from RAM, and within seconds the kernel crashes. Longer bus idle cycles (`WCR1`) and
+keeping the CPU out of sleep did not help; the cause is unknown.
 
 ## Sleep
 

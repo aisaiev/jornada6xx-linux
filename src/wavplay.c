@@ -4,6 +4,7 @@
  * reduced to 8 bits and stereo is mixed down to mono here.
  *
  *   wavplay file.wav
+ *   wavplay -v 40 file.wav         at 40% of the full volume
  *   wavplay -r 22050 file.raw      raw unsigned 8-bit mono at the given rate
  */
 #include <fcntl.h>
@@ -20,11 +21,17 @@ static uint16_t le16(const uint8_t *p) { return p[0] | p[1] << 8; }
 
 int main(int argc, char **argv)
 {
-	int rate = 8000, chans = 1, bits = 8, raw = 0, opt;
-	while ((opt = getopt(argc, argv, "r:")) != -1)
-		if (opt == 'r') { rate = atoi(optarg); raw = 1; }
-	if (optind >= argc) {
-		fprintf(stderr, "usage: wavplay [-r rate] file\n");
+	int rate = 8000, chans = 1, bits = 8, raw = 0, vol = 100, usage = 0, opt;
+	uint32_t left = UINT32_MAX;	/* bytes of samples in the file */
+	while ((opt = getopt(argc, argv, "r:v:")) != -1) {
+		char *end = "";
+		if (opt == 'r') { rate = strtol(optarg, &end, 10); raw = 1; }
+		else if (opt == 'v') vol = strtol(optarg, &end, 10);
+		else usage = 1;
+		if (*end) usage = 1;
+	}
+	if (usage || optind >= argc || vol < 0 || vol > 100) {
+		fprintf(stderr, "usage: wavplay [-v volume 0..100] [-r rate] file\n");
 		return 2;
 	}
 	FILE *f = fopen(argv[optind], "rb");
@@ -48,6 +55,7 @@ int main(int argc, char **argv)
 				bits = le16(fmt + 14);
 				fseek(f, len - 16 + (len & 1), SEEK_CUR);
 			} else if (!memcmp(ch, "data", 4)) {
+				left = len;	/* other chunks may follow it */
 				break;
 			} else {
 				fseek(f, len + (len & 1), SEEK_CUR);
@@ -70,32 +78,29 @@ int main(int argc, char **argv)
 	if (v != rate)
 		fprintf(stderr, "wavplay: %d Hz is not supported, playing at %d Hz\n", rate, v);
 
-	/*
-	 * Convert the whole file to u8 mono in memory before playing: reading the
-	 * CF card while playing adds interrupt latency, which is audible.
-	 */
-	int frame = chans * bits / 8;
-	size_t cap = 1 << 16, len = 0, n;
-	uint8_t in[4096], *pcm = malloc(cap);
-	if (!pcm) { perror("malloc"); return 1; }
-	while ((n = fread(in, 1, sizeof(in) / frame * frame, f)) > 0) {
-		size_t frames = n / frame, i;
-		if (len + frames > cap) {
-			cap *= 2;
-			if (!(pcm = realloc(pcm, cap))) { perror("realloc"); return 1; }
+	size_t frame = chans * bits / 8, n;
+	uint8_t in[4096], out[4096];
+	while (left >= frame) {
+		size_t want = sizeof(in) / frame * frame, i, len, off;
+		if (want > left)
+			want = left / frame * frame;
+		if ((n = fread(in, 1, want, f)) < frame)
+			break;
+		left -= n;
+		len = n / frame;
+		for (i = 0; i < len; i++) {
+			int x = 0, c;
+			for (c = 0; c < chans; c++)	/* everything as 16 bits */
+				x += bits == 8 ? (in[i * frame + c] - 128) * 256
+					       : (int16_t)le16(in + i * frame + c * 2);
+			x = x / chans * vol / 100 + 128 * 256 + 128;
+			out[i] = x > 0xffff ? 0xff : x >> 8;
 		}
-		for (i = 0; i < frames; i++) {
-			int s = 0, c;
-			for (c = 0; c < chans; c++)
-				s += bits == 8 ? in[i * frame + c] - 128
-					       : (int16_t)le16(in + i * frame + c * 2) >> 8;
-			pcm[len++] = (uint8_t)(s / chans + 128);
+		for (off = 0; off < len; ) {
+			ssize_t w = write(dsp, out + off, len - off);
+			if (w < 0) { perror("write"); return 1; }
+			off += w;
 		}
-	}
-	for (size_t off = 0; off < len; ) {
-		ssize_t w = write(dsp, pcm + off, len - off);
-		if (w < 0) { perror("write"); return 1; }
-		off += w;
 	}
 	ioctl(dsp, SNDCTL_DSP_SYNC, 0);
 	close(dsp);

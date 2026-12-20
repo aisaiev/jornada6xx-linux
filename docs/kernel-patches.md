@@ -11,7 +11,7 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0002-rtc-sh-…` | the RTC does not register on boards with a single IRQ; carry interrupt storm | SH7709, SH7720 and similar |
 | `0003-Input-jornada680_kbd-…` | keymap for the US keyboard of the 690/680e | Jornada 680/690 |
 | `0004-pcmcia-…` | PCMCIA socket driver for the HD6446x (by Artur Rojek, WIP from OpenADK) | Jornada 6xx, HP 620LX and others |
-| `0005-ALSA-sh-dac_audio-…` | sound hung the system (a high-resolution timer for every sample), rasp, broken ring buffer | SH3 with `sh_dac_audio` (HP 6xx, 620LX) |
+| `0005-ALSA-sh-dac_audio-…` | sound hung the system, and then rasped; the DAC gets an interrupt level of its own | Jornada 6xx |
 | `0006-sh-hp6xx-…` | the on/off button did nothing; the backlight came up barely visible | Jornada 6xx |
 | `0007-Input-jornada680_kbd-…` | Fn did nothing (it was `KEY_HANJA`); Fn layer: the printed symbols, PgUp/PgDn/Home/End, brightness | Jornada 680/690 |
 | `0008-wifi-…` | brings back the driver for Cisco Aironet 340/350 Wi-Fi cards, removed from the kernel in 2023 | anyone with such a PC Card |
@@ -45,14 +45,17 @@ The author marked it as unfinished; it works with the D-Link DE-660CT.
 
 ## 0005: sh_dac_audio
 
-1. The board gives the driver a spare TMU channel (TMU2 on the hp6xx): the channel's registers, TSTR
-   and its interrupt. The channel restarts by itself and the handler only writes a sample. Without
-   these resources the driver works as before (high-resolution timer, 8 kHz). With the TMU it also
-   offers 11025, 16000 and 22050 Hz.
-2. Every sample is written at a fixed moment after the tick (`hold_us`, 30 µs), which removes the
-   rasp caused by uneven interrupt latency at the cost of CPU time during playback.
-3. The ring buffer wrapped one byte early and reported the position to ALSA before wrapping
-   ("invalid position: pos = 32768").
+1. `SH_FAST_DAC_IRQ` (selected by the driver): "interrupts off" is IMASK 14 instead of 15
+   (`asm/fast_dac.h`), and level 15 belongs to timer channel 2.
+2. Its handler sits at the interrupt vector in `cpu/sh3/entry.S`. It can hit the kernel almost
+   anywhere, so it uses only scratch registers of bank 1 and memory in P1 (no TLB misses), and never
+   enters the kernel proper.
+3. `handle_interrupt` reads `INTEVT` before it clears BL. Reading it later, as before, could pick up
+   the code of the fast interrupt and lose the original one.
+4. The driver is rewritten around this: it plays straight from the PCM buffer, counts the samples in
+   `.ack`, and an hrtimer reports the periods to ALSA. The old path with an hrtimer per sample is gone.
+
+Why this is needed, and why not DMA: [hardware](hardware.md#sound).
 
 ## 0006: the on/off button and the backlight
 

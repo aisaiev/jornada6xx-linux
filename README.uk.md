@@ -37,7 +37,7 @@ Windows CE у ПЗП лишається недоторканою: поверне
 | SSH, SFTP | ✅ | dropbear (лише ключі) + `sftp-server` з OpenSSH |
 | Програми | ✅ | mc, nano, htop, wavplay, BusyBox |
 | Живлення (APM) | ⚠️ | `/proc/apm`: мережа/батарея, зарядка і відсотки (з напруги, грубо) — так; час роботи — вигаданий |
-| Звук | ✅ | 8-бітний ЦАП, 8–22 кГц, `wavplay`; трохи хрипить ([hardware](docs/uk/hardware.md#звук)) |
+| Звук | ✅ | 8-бітний ЦАП, 8–44 кГц, `wavplay` ([hardware](docs/uk/hardware.md#звук)) |
 | Кнопка on/off | ✅ | гасить і вмикає екран з підсвіткою (`/etc/acpi/power`) |
 | Сон / suspend | ❌ | зависає під час приспання пристроїв ([hardware](docs/uk/hardware.md#сон)) |
 | IrDA | ❓ | ще не перевірявся |
