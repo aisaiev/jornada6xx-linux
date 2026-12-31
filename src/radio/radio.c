@@ -1307,10 +1307,18 @@ static void heading(int y, int x, int w, const char *name, attr_t a, const char 
 	if (*right) { n = cells(right); mvaddch(y, x + w - n - 1, ' '); put(y, x + w - n, n, DIM, right, 0); }
 }
 
-static void key(int y, int *x, const char *k, const char *what)
+/* What the keys in the bottom line do when they are touched */
+static struct { int from, to, key; } zone[10];
+static int zones, upnext;	/* upnext: the row of the first station in "Up next" */
+
+static void key(int y, int *x, const char *k, const char *what, int code)
 {
+	int from = *x;
 	*x += put(y, *x, COLS - 3 - *x, TEXT, k, 0) + 1;
 	*x += put(y, *x, COLS - 3 - *x, DIM, what, 0) + 2;
+	zone[zones].from = from - 1;
+	zone[zones].to = *x - 1;
+	zone[zones++].key = code;
 }
 
 /*
@@ -1394,6 +1402,7 @@ static void draw(int full)
 			k = cur >= 0 ? find_row(v, curst.url, -1) : -1;
 			if (k < 0) k = v->sel - 1;		/* nothing plays: Enter starts here */
 			heading(Y_LIST + 7, xs, PANE, "Up next", TEXT, "");
+			upnext = k + 1;
 			for (y = Y_LIST + 8, k++; y < Y_LIST + 11 && y < LINES - 2 && k < v->n; y++, k++) {
 				snprintf(t, sizeof t, "%02d", y - Y_LIST - 7);
 				put(y, xs, 2, DIM, t, 0);
@@ -1407,15 +1416,21 @@ static void draw(int full)
 			put(LINES - 2, x, 1, TEXT, "_", 0);
 		} else if (note[0]) put(LINES - 2, x, w, YELLOW, note, 0);
 		else {
-			int on_station = v->n && is_station(&v->st[v->sel]);
-			if (depth || last.n) key(LINES - 2, &x, "Esc", !depth ? "Playlist" : depth == 1 ? "Source" : "Back");
-			key(LINES - 2, &x, "Enter", on_station ? "Play" : "Open");
-			key(LINES - 2, &x, "Space", cur < 0 ? "Start" : "Stop");
-			key(LINES - 2, &x, "+ -", "Vol");
-			key(LINES - 2, &x, "/", lists_stations(v) ? "Search" : "Find");
-			if (v->kind == L_COUNTRIES) key(LINES - 2, &x, "f", "My country");
-			if (on_station) key(LINES - 2, &x, "f", is_mine(v->st[v->sel].url) ? "Remove" : "Add");
-			key(LINES - 2, &x, "q", "Quit");
+			int on_station = v->n && lists_stations(v) && is_station(&v->st[v->sel]);
+			zones = 0;		/* a note above leaves them: f twice removes */
+			if (depth || last.n) key(LINES - 2, &x, "Esc", !depth ? "Playlist" : depth == 1 ? "Source" : "Back", 27);
+			key(LINES - 2, &x, "Enter", on_station ? "Play" : "Open", '\n');
+			key(LINES - 2, &x, "Space", cur < 0 ? "Start" : "Stop", ' ');
+			key(LINES - 2, &x, "-", "Vol", '-');
+			zone[zones - 1].to = x - 3;		/* the right half of "- Vol +" is louder */
+			x--;
+			key(LINES - 2, &x, "+", "", '+');
+			zone[zones - 1].from -= 2;
+			x--;
+			key(LINES - 2, &x, "/", lists_stations(v) ? "Search" : "Find", '/');
+			if (v->kind == L_COUNTRIES) key(LINES - 2, &x, "f", "My country", 'f');
+			if (on_station) key(LINES - 2, &x, "f", is_mine(v->st[v->sel].url) ? "Remove" : "Add", 'f');
+			key(LINES - 2, &x, "q", "Quit", 'q');
 		}
 	}
 
@@ -1602,6 +1617,55 @@ static void enter(void)
 	}
 }
 
+/*
+ * The stylus: gpm reports where it went down and where it was lifted. A touch chooses
+ * a row, a touch of the chosen one is Enter, and moving up or down scrolls the list.
+ * Returns the key that does the same.
+ */
+static int touch(void)
+{
+	static int down = -1;
+	int w = PLAYLIST ? COLS - 6 - PANE - 3 : COLS - 6, side = PLAYLIST ? COLS - 3 - PANE : COLS, y, d, i;
+	int vx = PLAYLIST ? side + 6 : 7, vy = PLAYLIST ? Y_LIST + 1 : LINES - 1;	/* the volume */
+	MEVENT m;
+
+	if (getmouse(&m) != OK) return 0;
+	if (m.bstate & BUTTON1_PRESSED) { down = m.y; return 0; }
+	if (!(m.bstate & BUTTON1_RELEASED) || down < 0) return 0;
+	y = down;
+	d = y - m.y;
+	down = -1;
+	if (y == LINES - 2) {
+		for (i = 0; i < zones; i++) if (m.x >= zone[i].from && m.x < zone[i].to) return zone[i].key;
+		return 0;
+	}
+	if (y == vy && m.x >= vx - 1 && m.x <= vx + 12) {
+		vol = ((m.x - vx) * 20 + 5) / 11 * 5;
+		vol = vol < 0 ? 0 : vol > 100 ? 100 : vol;
+		return 0;
+	}
+	if (PLAYLIST && m.x >= side && y >= Y_LIST + 8 && y < Y_LIST + 11) {
+		i = upnext + y - Y_LIST - 8;
+		if (i >= V->n || !is_station(&V->st[i])) return 0;
+		V->sel = i;
+		return '\n';
+	}
+	if (y < Y_LIST || y >= Y_LIST + ROWS || m.x > 3 + w) return 0;
+	if (abs(d) > 1) {
+		V->top += d;
+		if (V->top > V->n - ROWS) V->top = V->n - ROWS;
+		if (V->top < 0) V->top = 0;
+		if (V->sel < V->top) V->sel = V->top;
+		if (V->sel >= V->top + ROWS) V->sel = V->top + ROWS - 1;
+		return 0;
+	}
+	i = V->top + y - Y_LIST;
+	if (i >= V->n || V->st[i].id == R_HEAD) return 0;
+	if (i == V->sel) return '\n';
+	V->sel = i;
+	return 0;
+}
+
 /* The commands work in the Ukrainian layout as well: the key that is there on a US one. */
 static int us_key(int k)
 {
@@ -1645,6 +1709,10 @@ static void ui(int autoplay)
 	nodelay(stdscr, TRUE);
 	set_escdelay(25);
 	curs_set(0);
+	if (getenv("TERM") && !strcmp(getenv("TERM"), "linux")) {	/* elsewhere the mouse is for copying text */
+		mouseinterval(0);
+		mousemask(BUTTON1_PRESSED | BUTTON1_RELEASED, NULL);
+	}
 	if (has_colors()) {
 		start_color();
 		init_pair(C_GREEN, COLOR_GREEN, COLOR_BLACK);
@@ -1661,13 +1729,15 @@ static void ui(int autoplay)
 			full = 1;
 			if (prompt) {
 				size_t n = strlen(typed);
+				MEVENT m;
+				if (k == KEY_MOUSE && getmouse(&m) == OK && m.bstate & BUTTON1_PRESSED) prompt = NULL;
 				if (k == '\n' || k == '\r' || k == KEY_ENTER) { prompt = NULL; typed_done(); }
 				else if (k == 27) prompt = NULL;
 				else if (k == KEY_BACKSPACE || k == 127 || k == 8) { if (!n) prompt = NULL; else { while (n > 1 && (typed[n - 1] & 0xc0) == 0x80) n--; typed[n - 1] = 0; } }
 				else if (((k >= 32 && k < 127) || (k >= 0x80 && k < 0x100)) && n + 1 < sizeof typed) { typed[n] = k; typed[n + 1] = 0; }
 				continue;
 			}
-			switch (us_key(k)) {
+			switch (k == KEY_MOUSE ? touch() : us_key(k)) {
 			case KEY_UP: case 'k': V->sel--; break;
 			case KEY_DOWN: case 'j': V->sel++; break;
 			case KEY_PPAGE: V->sel -= ROWS; break;
@@ -1681,7 +1751,7 @@ static void ui(int autoplay)
 				snprintf(homecc, sizeof homecc, "%.2s", V->st[V->sel].url);
 				snprintf(homename, sizeof homename, "%s", V->st[V->sel].name);
 				notify("%s is now on the source screen", homename);
-			} else if (V->n && is_station(&V->st[V->sel])) {
+			} else if (V->n && lists_stations(V) && is_station(&V->st[V->sel])) {
 				static char armed[256];		/* removing takes two presses */
 				static double t_f;
 				double gap = now() - t_f;

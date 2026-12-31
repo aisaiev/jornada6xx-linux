@@ -124,7 +124,8 @@ memory; switch it on in System Options → Touchscreen (`TOUCH=1` in `jornada.cf
 
 - `jornada-config`: a touch chooses a line, a double touch opens it; the buttons take a touch as well;
 - `mc`: a double touch opens a file or a folder, the menu at the top and the keys 1–10 at the bottom work too;
-- `htop`: a touch chooses a process or presses a button at the bottom.
+- `htop`: a touch chooses a process or presses a button at the bottom;
+- `radio`: see [below](#internet-radio).
 
 On the command line a touch does nothing.
 
@@ -176,6 +177,9 @@ list of sources: countries, genres and the most popular stations from the
 | `/` | search stations by name, in Cyrillic too; in the lists of countries and genres, find a row |
 | `f` | add the station to "My stations"; twice on one of yours removes it. On a country: make it yours, it gets its own row among the sources |
 | `q` | quit |
+
+With the [touchscreen](#touchscreen) switched on: touch a station to choose it and once more to play it, move the
+stylus up or down the list to scroll, touch the volume bar to set it. The keys in the bottom line can be touched too.
 
 "My stations" are the file `radio.txt` on the card. You can write it by hand, one station per line:
 `name | address`; lines with `#` are skipped. The player reads it when it starts.
