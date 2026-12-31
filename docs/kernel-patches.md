@@ -21,6 +21,8 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0012-sh-hp6xx-…` | the battery showed about a third when it was empty, mains were not seen | Jornada 680/690 |
 | `0013-fbdev-bitblit-…` | text was not drawn once the console pans (from upstream, by Tingjie Zhong) | every fbdev driver that pans |
 | `0014-fbdev-hitfb-…` | the console scrolled slowly | Jornada 6xx |
+| `0015-ALSA-sh-dac_audio-…` | no volume control; now there is one for everything that plays | Jornada 6xx |
+| `0016-Input-jornada680_kbd-…` | the volume on Fn + `,` and `.` | Jornada 680/690 |
 
 ## 0001: sh-sci
 
@@ -138,6 +140,13 @@ got a little slower (1000 of them: 7.7 s instead of 6.5 s).
 
 The visible part of `/dev/fb0` no longer always starts at offset 0; `/sys/class/graphics/fb0/pan` tells where
 it is. A program that draws there has to set `yoffset` to 0 first (`FBIOPAN_DISPLAY`), as Doom and links do.
+
+## 0015, 0016: the volume
+
+Neither the DAC nor the amplifier can change the volume, so the driver does: the interrupt of 0005 looks every
+sample up in a table of 256 levels, four instructions more per sample. A change is heard at once, also in
+programs that know nothing of it. The table is filled by the ALSA control `Master Playback Volume` (0–100,
+linear), which `volume` sets. Playing a file leaves 87 % of the CPU of a 690 free at 44100 Hz.
 
 ## Still worth doing
 

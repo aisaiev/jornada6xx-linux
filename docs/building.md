@@ -65,7 +65,7 @@ initramfs/             /init (mounts rootfs.img from the CF card) and the rescue
 rootfs/                our system files: /etc, startup scripts
 ipk/                   our packages: opkg, radio, wavplay and jornada-tools (jornada-config, wifi, bright …)
 card/                  files for the root of the card: example jornada.cfg, README.TXT
-src/                   our own small programs for the Jornada (wavplay) and src/radio: the radio player,
+src/                   our own small programs for the Jornada (wavplay, volume) and src/radio: the radio player,
                        its console font and the libmad patch; src/touch: the calibration (tscal) and
                        the patches for gpm and dialog
 licenses/              license texts missing from the source tarballs (hpcboot)

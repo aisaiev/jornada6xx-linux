@@ -1,0 +1,175 @@
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Thu, 31 Dec 2026 19:40:00 +0200
+Subject: [PATCH] ALSA: sh: dac_audio - add a volume control
+
+Neither the DAC nor the amplifier of the HP Jornada 680/690 has a volume
+control, and programs that play through OSS often have none either.
+
+Let the interrupt look every sample up in a table of 256 levels and offer
+the volume as "Master Playback Volume". It works for every program, takes
+effect at once and costs four instructions per sample.
+
+Signed-off-by: Anton Isaiev <aisaiev@aisaiev.net>
+---
+diff --git a/arch/sh/include/asm/fast_dac.h b/arch/sh/include/asm/fast_dac.h
+--- a/arch/sh/include/asm/fast_dac.h
++++ b/arch/sh/include/asm/fast_dac.h
+@@ -22,6 +22,8 @@
+ #define FAST_DAC_START	12
+ #define FAST_DAC_DADR	16
+ #define FAST_DAC_TCR	20
++#define FAST_DAC_LEVEL	24
++#define FAST_DAC_SIZE	28
+ 
+ #ifndef __ASSEMBLER__
+ #include <linux/types.h>
+@@ -33,6 +35,7 @@
+ 	u8 *end, *start;	/* ring buffer */
+ 	unsigned long dadr;	/* DAC data register */
+ 	unsigned long tcr;	/* TCR of the timer channel */
++	const u8 *level;	/* 256 entries: what to write for a sample */
+ } sh_fast_dac;
+ #endif
+ 
+diff --git a/arch/sh/kernel/cpu/sh3/entry.S b/arch/sh/kernel/cpu/sh3/entry.S
+--- a/arch/sh/kernel/cpu/sh3/entry.S
++++ b/arch/sh/kernel/cpu/sh3/entry.S
+@@ -456,6 +456,10 @@
+ 	add	#-1, k1
+ 	mov.l	k1, @(FAST_DAC_LEFT, k3)
+ 	mov.b	@k0+, k1
++	mov.l	@(FAST_DAC_LEVEL, k3), k4
++	extu.b	k1, k1
++	add	k1, k4
++	mov.b	@k4, k1			! the volume
+ 	mov.l	@(FAST_DAC_DADR, k3), k4
+ 	mov.b	k1, @k4
+ 	mov.l	@(FAST_DAC_END, k3), k1
+@@ -556,6 +560,6 @@
+ 	.data
+ 	.balign	L1_CACHE_BYTES
+ ENTRY(sh_fast_dac)
+-	.space	24
++	.space	FAST_DAC_SIZE
+ 	.previous
+ #endif
+diff --git a/sound/sh/sh_dac_audio.c b/sound/sh/sh_dac_audio.c
+--- a/sound/sh/sh_dac_audio.c
++++ b/sound/sh/sh_dac_audio.c
+@@ -11,6 +11,9 @@
+  * written by timer channel 2 with an interrupt that nothing in the kernel can
+  * hold off, see asm/fast_dac.h. It plays straight from the PCM buffer; an
+  * hrtimer checks its progress a few times per period and tells ALSA.
++ *
++ * There is no volume control in the hardware either. The interrupt looks every
++ * sample up in a table, so a change of the volume is heard at once.
+  */
+ 
+ #include <linux/hrtimer.h>
+@@ -18,6 +21,7 @@
+ #include <linux/platform_device.h>
+ #include <linux/slab.h>
+ #include <linux/module.h>
++#include <sound/control.h>
+ #include <sound/core.h>
+ #include <sound/initval.h>
+ #include <sound/pcm.h>
+@@ -50,6 +54,8 @@
+ 
+ #define DAC_SILENCE	0x80
+ 
++#define VOLUME_MAX	100
++
+ struct snd_sh_dac {
+ 	struct snd_card *card;
+ 	struct snd_pcm_substream *substream;
+@@ -63,6 +69,9 @@
+ 	snd_pcm_uframes_t last_pos;	/* at the last poll */
+ 	snd_pcm_uframes_t done;		/* played since the last period */
+ 	snd_pcm_uframes_t appl_ptr;	/* as of the last .ack */
++
++	unsigned int volume;		/* 0 to VOLUME_MAX */
++	u8 level[256];			/* read by the interrupt, so it has to be in P1 */
+ };
+ 
+ static void sh_dac_timer_start(u32 period)
+@@ -265,6 +274,61 @@
+ 					      NULL, 48 * 1024, 48 * 1024);
+ }
+ 
++/* CONTROL INTERFACE */
++
++static void snd_sh_dac_set_volume(struct snd_sh_dac *chip, unsigned int volume)
++{
++	int i;
++
++	chip->volume = volume;
++	for (i = 0; i < 256; i++)
++		WRITE_ONCE(chip->level[i], DAC_SILENCE +
++			   (i - DAC_SILENCE) * (int)volume / VOLUME_MAX);
++}
++
++static int snd_sh_dac_volume_info(struct snd_kcontrol *kcontrol,
++				  struct snd_ctl_elem_info *uinfo)
++{
++	uinfo->type = SNDRV_CTL_ELEM_TYPE_INTEGER;
++	uinfo->count = 1;
++	uinfo->value.integer.min = 0;
++	uinfo->value.integer.max = VOLUME_MAX;
++	return 0;
++}
++
++static int snd_sh_dac_volume_get(struct snd_kcontrol *kcontrol,
++				 struct snd_ctl_elem_value *ucontrol)
++{
++	struct snd_sh_dac *chip = snd_kcontrol_chip(kcontrol);
++
++	ucontrol->value.integer.value[0] = chip->volume;
++	return 0;
++}
++
++/* the core holds controls_rwsem, so there is one writer at a time */
++static int snd_sh_dac_volume_put(struct snd_kcontrol *kcontrol,
++				 struct snd_ctl_elem_value *ucontrol)
++{
++	struct snd_sh_dac *chip = snd_kcontrol_chip(kcontrol);
++	long volume = ucontrol->value.integer.value[0];
++
++	if (volume < 0 || volume > VOLUME_MAX)
++		return -EINVAL;
++	if (volume == chip->volume)
++		return 0;
++	snd_sh_dac_set_volume(chip, volume);
++	return 1;
++}
++
++static const struct snd_kcontrol_new snd_sh_dac_volume = {
++	.iface	= SNDRV_CTL_ELEM_IFACE_MIXER,
++	.name	= "Master Playback Volume",
++	.access	= SNDRV_CTL_ELEM_ACCESS_READWRITE,
++	.info	= snd_sh_dac_volume_info,
++	.get	= snd_sh_dac_volume_get,
++	.put	= snd_sh_dac_volume_put,
++};
++
+ /* driver .probe  --  constructor */
+ static int snd_sh_dac_probe(struct platform_device *pdev)
+ {
+@@ -295,11 +359,17 @@
+ 	sh_dac_timer_stop();
+ 	sh_fast_dac.dadr = chip->pdata->channel ? DADR1 : DADR0;
+ 	sh_fast_dac.tcr = TCR2;
++	snd_sh_dac_set_volume(chip, VOLUME_MAX);
++	sh_fast_dac.level = chip->level;
+ 
+ 	err = snd_sh_dac_pcm(chip);
+ 	if (err < 0)
+ 		return err;
+ 
++	err = snd_ctl_add(card, snd_ctl_new1(&snd_sh_dac_volume, chip));
++	if (err < 0)
++		return err;
++
+ 	strscpy(card->driver, "snd_sh_dac");
+ 	strscpy(card->shortname, "SuperH DAC audio driver");
+ 	strscpy(card->longname, "SuperH DAC audio driver");

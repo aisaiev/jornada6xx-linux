@@ -1,0 +1,29 @@
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Thu, 31 Dec 2026 19:40:00 +0200
+Subject: [PATCH] Input: jornada680_kbd - the volume on Fn + comma and dot
+
+Next to the backlight on Fn + minus and equal. The keys carry < and >.
+
+Signed-off-by: Anton Isaiev <aisaiev@aisaiev.net>
+---
+diff --git a/drivers/input/keyboard/jornada680_kbd.c b/drivers/input/keyboard/jornada680_kbd.c
+--- a/drivers/input/keyboard/jornada680_kbd.c
++++ b/drivers/input/keyboard/jornada680_kbd.c
+@@ -81,7 +81,7 @@
+  * Fn legend; the machine has no other keys for them. Some need Shift on a US
+  * layout, so the driver holds it for them. The currency signs are not on a US
+  * layout at all: they are AltGr + 3 and 4, for the keymap to define. PgUp to
+- * End and the backlight are on Fn for convenience.
++ * End, the backlight and the volume are on Fn for convenience.
+  *
+  * HP calls the key Fn or AltGr, depending on the country: with a letter that
+  * has nothing printed on it, it is AltGr.
+@@ -106,6 +106,8 @@
+ 	{ KEY_KP6,		KEY_END },
+ 	{ KEY_MINUS,		KEY_BRIGHTNESSDOWN },
+ 	{ KEY_EQUAL,		KEY_BRIGHTNESSUP },
++	{ KEY_COMMA,		KEY_VOLUMEDOWN },
++	{ KEY_DOT,		KEY_VOLUMEUP },
+ };
+ 
+ /*

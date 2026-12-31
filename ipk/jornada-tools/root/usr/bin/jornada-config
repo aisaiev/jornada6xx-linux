@@ -163,6 +163,8 @@ bright_level() { # the level 1 to 10 for what is set now
 }
 set_bright_level() { bright "$(bright steps | cut -d' ' -f"$1")"; }
 
+set_volume_level() { volume $(($1 * 10)); }
+
 # The screen changes with every press of an arrow. dialog has nothing like it, and its gauge
 # swallows keys, so this window is drawn here, to look like the others.
 slider() { # TITLE LEVEL MIN MAX FUNCTION-TO-SET COMMAND KEY-IN-jornada.cfg
@@ -214,6 +216,12 @@ display() {
 			set_cfg SCREENS "$n" && say Consoles "Saved. It takes effect at the next start of Linux." ;;
 		esac
 	done
+}
+
+sound() {
+	local v
+	if v=$(volume 2>/dev/null); then slider Volume $(((v + 5) / 10)) 0 10 set_volume_level volume VOLUME
+	else say Sound "The volume needs a newer kernel on the CF card."; fi
 }
 
 autostart_menu() {
@@ -350,11 +358,13 @@ while c=$(menu "Jornada Configuration (jornada-config)" Finish $c \
 	1 "Network         Address, gateway, DNS, host name" \
 	2 "Wi-Fi           Choose a network and enter the key" \
 	3 "Display         Brightness, contrast, consoles" \
-	4 "System Options  Autostart, serial port, touchscreen" \
-	5 "Time            Time zone, set the clock" \
-	6 "Update          New versions of the programs" \
-	7 "About           Model, memory, battery, address" \
-	8 "Reboot          Restart the Jornada"); do
-	case $c in 1) network ;; 2) wifi_menu ;; 3) display ;; 4) system_menu ;; 5) time_menu ;; 6) update_menu ;; 7) about ;; 8) reboot_menu ;; esac
+	4 "Sound           Volume" \
+	5 "System Options  Autostart, serial port, touchscreen" \
+	6 "Time            Time zone, set the clock" \
+	7 "Update          New versions of the programs" \
+	8 "About           Model, memory, battery, address" \
+	9 "Reboot          Restart the Jornada"); do
+	case $c in 1) network ;; 2) wifi_menu ;; 3) display ;; 4) sound ;; 5) system_menu ;;
+	6) time_menu ;; 7) update_menu ;; 8) about ;; 9) reboot_menu ;; esac
 done
 clear

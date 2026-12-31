@@ -69,7 +69,7 @@ hpcboot sets the SCIF to 19200 and prints the banner `--------HPCBOOT--------`.
 | Backlight | `hp680_bl` | `bright`, Fn + `-`/`=`; level 1–255 (DAC channel DA0); the range of the lamp itself is small, as in Windows CE |
 | Contrast | `hp680_bl` | `contrast`; level 0–15, pins 6..3 of port B of the HD64461 |
 | On/off button | `hp6x0_apm` (patch 0006) | `KEY_POWER` event; `acpid` runs `/etc/acpi/power` |
-| Sound | `sh_dac_audio` (patch 0005) | works: 8-bit DAC, 8000–44100 Hz, timer TMU2 |
+| Sound | `sh_dac_audio` (patches 0005, 0015) | works: 8-bit DAC, 8000–44100 Hz, timer TMU2; `volume`, Fn + `,`/`.` |
 | IrDA | `sh-sci` | not tested |
 
 ## Sound
@@ -120,7 +120,8 @@ in black: `1` `~`, `2` `` ` ``, `P` `{`, `\` `}`, `;` `[`, `'` `]`, left shift C
 holds Shift by itself where the symbol needs it. The arrows give PgUp, PgDn, Home and End (on the keys
 these are printed in yellow, the colour of `alt`, but Alt + ←/→ switches consoles in Linux), and `-`
 and `=` give `KEY_BRIGHTNESSDOWN`/`UP`, which `acpid` catches
-(`/etc/acpi.map`, `/etc/acpid.conf`) to run `bright -` / `bright +`.
+(`/etc/acpi.map`, `/etc/acpid.conf`) to run `bright -` / `bright +`. In the same way
+`,` and `.` give `KEY_VOLUMEDOWN`/`UP` for `volume -` / `volume +`.
 
 The `jornada680_kbd` table came from a model with a Japanese layout. Fixed for the US keyboard
 (scancode → key): 56 Ctrl, 52 Windows (Meta), 60 `/`, 97 `\`, 0–2 (icons 9–11 of the top row) F9–F11.

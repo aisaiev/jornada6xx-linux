@@ -1,5 +1,5 @@
 Package: jornada-tools
-Version: 1.0-2
+Version: 1.0-3
 Architecture: sh3
 Maintainer: jornada6xx-linux
 Section: base
@@ -8,5 +8,5 @@ Essential: yes
 License: GPL-2.0-only
 Homepage: https://github.com/aisaiev/jornada6xx-linux
 Description: Settings of the Jornada and what the start of the system uses
- jornada-config, apm, autostart, bright, contrast, jinfo, timezone, wifi, tscal and
- the console fonts and keys.
+ jornada-config, apm, autostart, bright, contrast, jinfo, timezone, volume, wifi, tscal
+ and the console fonts and keys.

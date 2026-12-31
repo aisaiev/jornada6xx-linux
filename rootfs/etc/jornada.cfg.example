@@ -8,6 +8,8 @@ HOSTNAME=jornada
 #BRIGHTNESS=64
 # Contrast, 0..15, more is lighter. Without it the one of Windows CE stays.
 #CONTRAST=11
+# Volume, 0..100 percent (Fn + , and Fn + . change it).
+#VOLUME=100
 # Consoles to switch between with the lowest icon beside the screen, 1 to 6. Without it there are 3.
 #SCREENS=3
 # Show the kernel log on the screen during the start, to look for a fault.

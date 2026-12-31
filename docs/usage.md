@@ -100,7 +100,7 @@ the console. `del` is KPDOT. For `fn` see [below](#the-fn-key-and-brightness).
 ![jornada-config on a Jornada 690](images/jornada-config.png)
 
 The icon at the top beside the screen or the command `jornada-config` opens the settings: addresses,
-Wi-Fi, brightness, contrast, the number of consoles, autostart, the kernel log, the serial port, the touchscreen, the time
+Wi-Fi, brightness, contrast, the number of consoles, the volume, autostart, the kernel log, the serial port, the touchscreen, the time
 zone, the clock and updates. Choose with the arrows and Enter, Tab goes to the buttons, Esc goes back. With the [touchscreen](#touchscreen) switched on, touch works too. Programs on
 the other consoles keep running.
 
@@ -229,6 +229,7 @@ are three; `SCREENS=2` in `jornada.cfg` makes it two, up to 6 are possible. It t
 | ctrl | Num Lock: the numeric keypad below, on and off |
 | ↑, ↓, ←, → | PgUp, PgDn, Home, End |
 | `-`, `=` | darker, brighter |
+| `,`, `.` | quieter, louder |
 
 The symbols are the ones printed on the keys in black, like `fn` itself. Num Lock
 turns the right half of the keyboard into the keypad printed there in small letters:
@@ -253,6 +254,15 @@ Windows CE stays. The range of the backlight itself is small (it is the same in 
 
 The contrast has 16 levels, `contrast` shows and sets it in the same way: `contrast 12`, `contrast +`.
 More is lighter. `CONTRAST=12` in `jornada.cfg` sets it at boot.
+
+```bash
+volume          # current volume, 0–100 percent
+volume 40       # set it
+volume +        # louder (volume - for quieter)
+```
+
+The volume counts for everything that plays, on top of the volume a program has itself. `VOLUME=70` in
+`jornada.cfg` sets it at boot; without it that is 100. Very quiet sound is a little coarse: the DAC has 8 bits.
 
 ## Ukrainian layout
 
