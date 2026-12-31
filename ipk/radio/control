@@ -1,0 +1,9 @@
+Package: radio
+Version: 1.0-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: sound
+Priority: optional
+License: GPL-2.0-only
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Description: Internet radio player for MP3 stations

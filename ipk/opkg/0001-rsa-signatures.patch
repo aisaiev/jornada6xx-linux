@@ -1,0 +1,164 @@
+--- opkg-0.10.0/libopkg/opkg_download_wget.c	2026-06-26 22:06:23.000000000 +0300
++++ opkg-0.10.0/libopkg/opkg_download_wget.c	2026-12-31 12:02:45.368338997 +0200
+@@ -40,7 +40,7 @@
+                           curl_progress_func cb, void *data, int use_cache)
+ {
+     int res;
+-    const char *argv[8];
++    const char *argv[9];
+     int i = 0;
+ 
+     /* Unused arguments. */
+@@ -52,6 +52,10 @@
+ 
+     argv[i++] = "wget";
+     argv[i++] = "-q";
++    /* The wget of busybox cannot check certificates and says so every time. The
++     * signature protects the packages, so with it there is nothing to warn about. */
++    if (opkg_config->check_signature)
++        argv[i++] = "--no-check-certificate";
+     if (opkg_config->http_proxy || opkg_config->ftp_proxy) {
+         argv[i++] = "-Y";
+         argv[i++] = "on";
+--- opkg-0.10.0/libopkg/opkg_verify.c	2026-06-26 22:06:23.000000000 +0300
++++ opkg-0.10.0/libopkg/opkg_verify.c	2026-12-31 11:51:02.743126787 +0200
+@@ -18,14 +18,20 @@
+ 
+ #include "config.h"
+ 
++#include <ctype.h>
++#include <glob.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <stdio.h>
++#if WITH_BEARSSL
++#include <bearssl.h>
++#endif
+ 
+ #include "file_util.h"
+ #include "opkg_conf.h"
+ #include "opkg_message.h"
+ #include "opkg_verify.h"
++#include "sprintf_alloc.h"
+ 
+ #if WITH_GPGME
+ #include "opkg_gpg.h"
+@@ -84,8 +90,99 @@
+ #endif
+ }
+ 
++#if WITH_BEARSSL
++/* signature_type "rsa": PKCS#1 v1.5 with SHA-256, as "openssl dgst -sha256 -sign" makes it.
++ * A public key is a text file /etc/opkg/keys/NAME.pub with the modulus in hex, the exponent
++ * is 65537. Any of the keys will do. */
++#define RSA_MAX 512		/* bytes, 4096 bits */
++#define RSA_MIN 256
++
++static int rsa_read_key(const char *name, unsigned char *n)
++{
++    FILE *f = fopen(name, "r");
++    int c, digits = 0;
++
++    if (!f)
++        return 0;
++    while ((c = getc(f)) != EOF && isxdigit(c)) {
++        int v = isdigit(c) ? c - '0' : tolower(c) - 'a' + 10;
++        if (digits == RSA_MAX * 2) {
++            digits = 0;
++            break;
++        }
++        if (digits % 2)
++            n[digits / 2] |= v;
++        else
++            n[digits / 2] = v << 4;
++        digits++;
++    }
++    fclose(f);
++    return digits % 2 || digits < RSA_MIN * 2 ? 0 : digits / 2;
++}
++
++static int opkg_verify_rsa_signature(const char *file, const char *sigfile)
++{
++    const unsigned char *oid = BR_HASH_OID_SHA256;
++    unsigned char sig[RSA_MAX + 1], buf[4096], n[RSA_MAX], e[] = { 1, 0, 1 };
++    unsigned char want[32], got[32];
++    br_sha256_context sha;
++    size_t len, siglen;
++    glob_t keys;
++    char *pattern;
++    FILE *f;
++    size_t i;
++    int err = -1, bad;
++
++    f = fopen(sigfile, "rb");
++    if (!f)
++        return -1;
++    siglen = fread(sig, 1, sizeof(sig), f);
++    fclose(f);
++
++    f = fopen(file, "rb");
++    if (!f)
++        return -1;
++    br_sha256_init(&sha);
++    while ((len = fread(buf, 1, sizeof(buf), f)) > 0)
++        br_sha256_update(&sha, buf, len);
++    bad = ferror(f);
++    fclose(f);
++    if (bad)
++        return -1;
++    br_sha256_out(&sha, want);
++
++    sprintf_alloc(&pattern, "%s%s/keys/*.pub",
++                  opkg_config->offline_root ? opkg_config->offline_root : "",
++                  OPKG_CONF_DEFAULT_CONF_FILE_DIR);
++    if (glob(pattern, 0, NULL, &keys) == 0) {
++        for (i = 0; err && i < keys.gl_pathc; i++) {
++            br_rsa_public_key pk = { n, 0, e, sizeof(e) };
++
++            pk.nlen = rsa_read_key(keys.gl_pathv[i], n);
++            if (pk.nlen == 0) {
++                opkg_msg(ERROR, "%s is not a public key.\n", keys.gl_pathv[i]);
++                continue;
++            }
++            if (siglen == pk.nlen
++                && br_rsa_i31_pkcs1_vrfy(sig, siglen, oid, sizeof(want), &pk, got) == 1
++                && memcmp(got, want, sizeof(want)) == 0)
++                err = 0;
++        }
++        globfree(&keys);
++    } else {
++        opkg_msg(ERROR, "No public keys in %s.\n", pattern);
++    }
++    free(pattern);
++    return err;
++}
++#endif
++
+ int opkg_verify_signature(const char *file, const char *sigfile)
+ {
++#if WITH_BEARSSL
++    if (strcmp(opkg_config->signature_type, "rsa") == 0)
++        return opkg_verify_rsa_signature(file, sigfile);
++#endif
+     int use_gpg = (strcmp(opkg_config->signature_type, "gpg") == 0)
+             || (strcmp(opkg_config->signature_type, "gpg-asc") == 0);
+     if (use_gpg)
+--- opkg-0.10.0/libopkg/pkg_src.c	2026-06-26 22:06:23.000000000 +0300
++++ opkg-0.10.0/libopkg/pkg_src.c	2026-12-31 11:52:35.294675873 +0200
+@@ -209,8 +209,15 @@
+ 
+     if (opkg_config->check_signature && !(src->options->signature_verified)) {
+         err = pkg_src_download_signature(src);
+-        if (err)
++        if (err) {
++            /* do not keep a list that cannot be verified */
++            char *feed;
++
++            sprintf_alloc(&feed, "%s/%s", opkg_config->lists_dir, src->name);
++            unlink(feed);
++            free(feed);
+             return err;
++        }
+ 
+         /* pkg_src_verify deletes the downloaded files if they were
+          * incorrect, so we don't have to do that here. */

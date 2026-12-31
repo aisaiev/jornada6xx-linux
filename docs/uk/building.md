@@ -45,8 +45,10 @@ Meson ставиться сам, у `build/venv`.
 | `toolchain` | binutils + GCC (`sh3-linux-musl`, `-m3`), заголовки ядра, musl | `scripts/toolchain.sh` |
 | `busybox` | статичний BusyBox | `scripts/busybox.sh` |
 | `packages` | ncurses, nano, htop, dropbear, sftp-server, zlib, pcre2, libffi, glib, mc | `scripts/packages.sh` |
+| `radio` | радіоплеєр із libmad і BearSSL | `scripts/radio.sh` |
+| `opkg` | менеджер пакетів із libarchive | `scripts/opkg.sh` |
 | `kernel` | ядро з патчами для 690 і 680, initramfs усередині | `scripts/kernel.sh` |
-| `rootfs` | `rootfs.img` (ext4, 256 МБ, `ROOTFS_SIZE=…`) | `scripts/rootfs.sh` |
+| `rootfs` | наші програми як пакети в `out/packages/` і `rootfs.img`, де їх уже встановлено (ext4, 256 МБ, `ROOTFS_SIZE=…`) | `scripts/ipk.sh`, `scripts/rootfs.sh` |
 | `card` | `out/card/` | `scripts/card.sh` |
 | `release` | архіви для релізу на GitHub у `out/release/`; лише на вимогу: `RELEASE=v1.0 ./build.sh -f release` | `scripts/release.sh` |
 
@@ -60,16 +62,18 @@ scripts/               етапи збирання, версії й контро
 kernel/patches/        патчі до Linux 7.3 (git format-patch)
 kernel/configs/        hp690_defconfig, hp680_defconfig
 initramfs/             /init (монтує rootfs.img з CF) і аварійна оболонка
-rootfs/                наші файли системи: /etc, скрипти старту, timesync, jinfo, wifi, bright, contrast
+rootfs/                наші файли системи: /etc, скрипти старту
+ipk/                   наші пакети: opkg, radio, wavplay і jornada-tools (jornada-config, wifi, bright …)
 card/                  файли для кореня картки: приклад jornada.cfg, README.TXT
 src/                   наші маленькі програми для Jornada (wavplay) і src/radio: радіоплеєр,
                        консольний шрифт для нього і патч libmad
 licenses/              тексти ліцензій, яких немає в архівах вихідних кодів (hpcboot)
-tools/                 утиліти для ПК: консоль через порт, заливання файлів, memtest
+tools/                 утиліти для ПК: консоль через порт, заливання файлів, memtest; mkipk.sh робить пакет
 docs/                  документація (українська — в docs/uk/)
 ```
 
-Змінити систему: правте файли в `rootfs/` і `./build.sh -f rootfs card`.
+Змінити систему: правте файли в `rootfs/` або `ipk/` і `./build.sh -f rootfs card`. Після зміни пакета
+підніміть `Version` у його `ipk/…/control`, інакше `opkg upgrade` її не побачить.
 Змінити ядро: патч у `kernel/patches/` або конфіг у `kernel/configs/`, потім
 `./build.sh -f kernel card`.
 

@@ -11,8 +11,9 @@
 #   busybox    static BusyBox (initramfs and rootfs)
 #   packages   ncurses, nano, dialog, htop, dropbear, sftp-server, glib (+deps), mc
 #   radio      internet radio player with libmad and BearSSL
+#   opkg       the package manager
 #   kernel     Linux for the 690 and the 680, with the initramfs built in
-#   rootfs     rootfs.img (ext4)
+#   rootfs     our programs as packages (out/packages) and rootfs.img (ext4)
 #   card       out/card/: everything that goes on the CF card
 #   release    out/release/: archives for a GitHub release (only when asked for, RELEASE=v1.0)
 #
@@ -33,11 +34,11 @@ export PATH=$TC/bin:$WORK/venv/bin:$PATH
 
 . "$TOP/scripts/versions.sh"
 . "$TOP/scripts/common.sh"
-for s in toolchain busybox packages radio kernel rootfs card release; do
+for s in toolchain busybox packages radio opkg kernel ipk rootfs card release; do
 	. "$TOP/scripts/$s.sh"
 done
 
-ALL_STAGES="fetch toolchain busybox packages radio kernel rootfs card"
+ALL_STAGES="fetch toolchain busybox packages radio opkg kernel rootfs card"
 FORCE=0
 [ "${1:-}" = "-f" ] && { FORCE=1; shift; }
 STAGES=${*:-$ALL_STAGES}

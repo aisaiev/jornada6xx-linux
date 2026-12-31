@@ -19,6 +19,8 @@ MC_VER=4.8.33
 DIALOG_VER=1.3-20260721
 LIBMAD_VER=0.16.4
 BEARSSL_VER=0.6
+LIBARCHIVE_VER=3.8.12
+OPKG_VER=0.10.0
 
 GNU=https://ftpmirror.gnu.org/gnu
 
@@ -42,6 +44,8 @@ SOURCES=(
 "dialog-$DIALOG_VER.tgz|https://invisible-island.net/archives/dialog/dialog-$DIALOG_VER.tgz|62bdf59057d4f760a1cc2217827f07887b4a3eebf694c25eacd4803d2171cdc6"
 "libmad-$LIBMAD_VER.tar.gz|https://codeberg.org/tenacityteam/libmad/releases/download/$LIBMAD_VER/libmad-$LIBMAD_VER.tar.gz|0f6bfb36c554075494b5fc2c646d08de7364819540f23bab30ae73fa1b5cfe65"
 "bearssl-$BEARSSL_VER.tar.gz|https://bearssl.org/bearssl-$BEARSSL_VER.tar.gz|6705bba1714961b41a728dfc5debbe348d2966c117649392f8c8139efc83ff14"
+"libarchive-$LIBARCHIVE_VER.tar.xz|https://github.com/libarchive/libarchive/releases/download/v$LIBARCHIVE_VER/libarchive-$LIBARCHIVE_VER.tar.xz|eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950"
+"opkg-$OPKG_VER.tar.gz|https://downloads.yoctoproject.org/releases/opkg/opkg-$OPKG_VER.tar.gz|4d099e010a5d262b34184fee4766bc60a8c7439741fb210aa11d51704afd04d1"
 )
 
 # Boot loader from the NetBSD/hpcsh release (SH3 build), SHA-512 from NetBSD's SHA512 file.

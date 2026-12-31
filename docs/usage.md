@@ -85,6 +85,7 @@ encryption.
 | `wavplay file.wav` | plays WAV files (8/16-bit, mono/stereo, 8000–44100 Hz; 22050 is the best choice for the 8-bit DAC); `-v 40` sets the volume in percent; `-r 8000 file.raw` for raw 8-bit mono |
 | `radio` | internet radio, see [below](#internet-radio) |
 | `jornada-config` | settings in menus, see [below](#settings) |
+| `opkg` | installs and updates programs, see [below](#installing-and-updating-programs) |
 | `apm` | mains or battery, and how full the battery is |
 | `autostart` | start Linux by itself after a Reset, see [installing](install.md#starting-by-itself) |
 | `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
@@ -115,6 +116,28 @@ The serial port has a command line at 115200 baud. `SERIAL=0` in `jornada.cfg` (
 `/dev/ttySC1` for other programs from the next start on; serious errors of the kernel still go there.
 
 The Wi-Fi card cannot tell WPA networks from WEP ones. The list marks both as protected, but only WEP works.
+
+## Installing and updating programs
+
+`opkg` gets programs from [jornada6xx-packages](https://github.com/aisaiev/jornada6xx-packages) and needs
+the network:
+
+```
+opkg update            get the list of packages
+opkg list              what there is
+opkg install doom      install
+opkg upgrade           bring everything installed up to date
+opkg remove doom       remove
+```
+
+- `radio`, `wavplay`, `jornada-tools` (the settings, the small commands, the console fonts) and `opkg` itself
+  are packages too, already installed, so `opkg upgrade` updates them without a new `rootfs.img`.
+  The kernel and the other programs come with a new release only.
+- A new `rootfs.img` is a fresh system: install your packages again. Files on the card stay.
+- Without a network copy an `.ipk` file to the card: `opkg install /mnt/cf/packages/doom_*.ipk`.
+- The list of packages is signed, and `opkg` refuses it if the signature is wrong. The keys are in
+  `/etc/opkg/keys`, the address in `/etc/opkg/opkg.conf`.
+- GitHub shows a new package a few minutes late. If a download fails, repeat `opkg update` a little later.
 
 ## Internet radio
 

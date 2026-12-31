@@ -10,7 +10,7 @@ make_initramfs() {
 	cp -a "$WORK/busybox/." "$R/"
 	rm -f "$R/linuxrc"
 	cp -a "$TOP/initramfs/." "$R/"
-	install -D -m 755 "$TOP/rootfs/usr/bin/jinfo" "$R/usr/bin/jinfo"
+	install -D -m 755 "$TOP/ipk/jornada-tools/root/usr/bin/jinfo" "$R/usr/bin/jinfo"
 	python3 - "$R" "$WORK/initramfs.list" <<-'EOF'
 	import os, sys
 	src, out = sys.argv[1], sys.argv[2]

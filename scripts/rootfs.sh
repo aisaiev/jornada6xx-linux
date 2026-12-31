@@ -33,14 +33,6 @@ stage_rootfs() {
 	"$T-strip" -o "$R/usr/bin/dropbearmulti" "$PKG/usr/bin/dropbearmulti"
 	for b in dropbear dbclient dropbearkey scp ssh; do ln -sf dropbearmulti "$R/usr/bin/$b"; done
 	"$T-strip" -o "$R/usr/libexec/sftp-server" "$PKG/usr/libexec/sftp-server"
-	# our own small programs (src/)
-	"$T-gcc" -Os -m3 -Wall -s -o "$R/usr/bin/wavplay" "$TOP/src/wavplay.c"
-	cp "$WORK/radio/radio" "$R/usr/bin/"
-	mkdir -p "$R/usr/share/consolefonts"
-	python3 "$TOP/src/radio/mkfont.py" "$SRC/linux-$LINUX_VER/lib/fonts/font_pearl_8x8.c" "$R/usr/share/consolefonts/jornada.psf"
-	python3 "$TOP/src/radio/mkfont.py" "$SRC/linux-$LINUX_VER/lib/fonts/font_pearl_8x8.c" "$R/usr/share/consolefonts/jornada-8x10.psf" tall
-	mkdir -p "$R/usr/share/keymaps"
-	python3 "$TOP/src/mkkeymap.py" "$SRC/linux-$LINUX_VER/drivers/tty/vt/defkeymap.c_shipped" "$R/usr/share/keymaps/jornada.bkeymap"
 	cp -a "$PKG/usr/share/mc" "$R/usr/share/"
 	cp -a "$PKG/usr/libexec/mc" "$R/usr/libexec/"
 	cp -a "$PKG/etc/mc" "$R/etc/"
@@ -60,6 +52,12 @@ stage_rootfs() {
 
 	# our configuration and scripts
 	cp -a "$TOP/rootfs/." "$R/"
+
+	log "  our packages"
+	make_ipks
+	mkdir -p "$R"/var/{tmp,cache/opkg}
+	for b in "$OUT"/packages/*.ipk; do install_ipk "$b" "$R"; done
+
 	: > "$R/etc/resolv.conf"
 	: > "$R/root/.ssh/authorized_keys"
 	date -u +%s > "$R/etc/timestamp"     # lower bound for the clock, see /usr/sbin/timesync

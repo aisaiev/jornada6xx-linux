@@ -39,6 +39,7 @@ Windows CE у ПЗП лишається недоторканою: поверне
 | Wi-Fi | ✅ | Cisco Aironet 350 (`airo_cs`), лише відкриті мережі та WEP, без WPA ([usage](docs/uk/usage.md#wi-fi)) |
 | SSH, SFTP | ✅ | dropbear (лише ключі) + `sftp-server` з OpenSSH |
 | Програми | ✅ | mc, nano, htop, wavplay, BusyBox |
+| Менеджер пакетів | ✅ | `opkg` встановлює й оновлює програми з [jornada6xx-packages](https://github.com/aisaiev/jornada6xx-packages) ([usage](docs/uk/usage.md#встановлення-й-оновлення-програм)) |
 | Інтернет-радіо | ✅ | `radio`: станції MP3 через http і https, довідник Radio Browser ([usage](docs/uk/usage.md#інтернет-радіо)) |
 | Батарея | ✅ | `apm` показує мережу чи батарею, заряджання і відсотки (з напруги, тож приблизні); час роботи невідомий |
 | Звук | ✅ | 8-бітний ЦАП, 8–44 кГц, `wavplay` ([hardware](docs/uk/hardware.md#звук)) |

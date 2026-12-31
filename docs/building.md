@@ -45,8 +45,10 @@ Meson is installed automatically, into `build/venv`.
 | `toolchain` | binutils + GCC (`sh3-linux-musl`, `-m3`), kernel headers, musl | `scripts/toolchain.sh` |
 | `busybox` | static BusyBox | `scripts/busybox.sh` |
 | `packages` | ncurses, nano, htop, dropbear, sftp-server, zlib, pcre2, libffi, glib, mc | `scripts/packages.sh` |
+| `radio` | the radio player with libmad and BearSSL | `scripts/radio.sh` |
+| `opkg` | the package manager with libarchive | `scripts/opkg.sh` |
 | `kernel` | the patched kernel for the 690 and the 680, with the initramfs inside | `scripts/kernel.sh` |
-| `rootfs` | `rootfs.img` (ext4, 256 MB, `ROOTFS_SIZE=…`) | `scripts/rootfs.sh` |
+| `rootfs` | our programs as packages in `out/packages/`, and `rootfs.img` with them installed (ext4, 256 MB, `ROOTFS_SIZE=…`) | `scripts/ipk.sh`, `scripts/rootfs.sh` |
 | `card` | `out/card/` | `scripts/card.sh` |
 | `release` | archives for a GitHub release in `out/release/`; only when asked for: `RELEASE=v1.0 ./build.sh -f release` | `scripts/release.sh` |
 
@@ -60,16 +62,18 @@ scripts/               build stages, versions and checksums
 kernel/patches/        patches for Linux 7.3 (git format-patch)
 kernel/configs/        hp690_defconfig, hp680_defconfig
 initramfs/             /init (mounts rootfs.img from the CF card) and the rescue shell
-rootfs/                our system files: /etc, startup scripts, timesync, jinfo, wifi, bright, contrast
+rootfs/                our system files: /etc, startup scripts
+ipk/                   our packages: opkg, radio, wavplay and jornada-tools (jornada-config, wifi, bright …)
 card/                  files for the root of the card: example jornada.cfg, README.TXT
 src/                   our own small programs for the Jornada (wavplay) and src/radio: the radio player,
                        its console font and the libmad patch
 licenses/              license texts missing from the source tarballs (hpcboot)
-tools/                 PC utilities: serial console, file upload, memtest
+tools/                 PC utilities: serial console, file upload, memtest; mkipk.sh makes a package
 docs/                  documentation (Ukrainian version in docs/uk/)
 ```
 
-To change the system, edit the files in `rootfs/` and run `./build.sh -f rootfs card`.
+To change the system, edit the files in `rootfs/` or `ipk/` and run `./build.sh -f rootfs card`. After a
+change to a package raise `Version` in its `ipk/…/control`, otherwise `opkg upgrade` will not see it.
 To change the kernel, add a patch to `kernel/patches/` or edit a config in `kernel/configs/`, then run
 `./build.sh -f kernel card`.
 

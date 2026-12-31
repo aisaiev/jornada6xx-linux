@@ -39,6 +39,7 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 | Wi-Fi | ✅ | Cisco Aironet 350 (`airo_cs`), open and WEP networks only, no WPA ([usage](docs/usage.md#wi-fi)) |
 | SSH, SFTP | ✅ | dropbear (keys only) + `sftp-server` from OpenSSH |
 | Programs | ✅ | mc, nano, htop, wavplay, BusyBox |
+| Package manager | ✅ | `opkg` installs and updates programs from [jornada6xx-packages](https://github.com/aisaiev/jornada6xx-packages) ([usage](docs/usage.md#installing-and-updating-programs)) |
 | Internet radio | ✅ | `radio`: MP3 stations over http and https, with the Radio Browser directory ([usage](docs/usage.md#internet-radio)) |
 | Battery | ✅ | `apm` shows mains or battery, charging and the percentage (from the voltage, so a rough one); the time left is not known |
 | Sound | ✅ | 8-bit DAC, 8–44 kHz, `wavplay` ([hardware](docs/hardware.md#sound)) |

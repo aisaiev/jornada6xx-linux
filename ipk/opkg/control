@@ -1,0 +1,10 @@
+Package: opkg
+Version: 0.10.0-1
+Architecture: sh3
+Maintainer: jornada6xx-linux
+Section: base
+Priority: required
+Essential: yes
+License: GPL-2.0-or-later
+Homepage: https://github.com/aisaiev/jornada6xx-linux
+Description: Installs, upgrades and removes packages
