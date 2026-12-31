@@ -6,6 +6,9 @@ mount -t sysfs sysfs /sys 2>/dev/null
 mkdir -p /dev/pts && mount -t devpts devpts /dev/pts
 mount -t tmpfs -o size=4m tmpfs /tmp
 mount -t tmpfs -o size=1m,mode=755 tmpfs /run
+# Read 32 KB ahead at most. The loop device came up with 2.5 MB: every page of a program that had to
+# be read again brought that much along and pushed out the others, and a 680 stood still.
+for d in sda loop0; do echo 32 > /sys/block/$d/queue/read_ahead_kb; done 2>/dev/null
 hostname -F /etc/hostname
 dmesg -n 4
 # consoles to switch between with the icon beside the screen (SCREENS=1..6 on the card)
