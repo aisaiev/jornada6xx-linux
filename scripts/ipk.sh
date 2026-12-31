@@ -32,6 +32,7 @@ make_ipks() {
 	python3 "$TOP/src/radio/mkfont.py" "$font" "$s/consolefonts/jornada.psf"
 	python3 "$TOP/src/radio/mkfont.py" "$font" "$s/consolefonts/jornada-8x10.psf" tall
 	python3 "$TOP/src/mkkeymap.py" "$SRC/linux-$LINUX_VER/drivers/tty/vt/defkeymap.c_shipped" "$s/keymaps/jornada.bkeymap"
+	"$T-gcc" -Os -m3 -Wall -s -o "$I/jornada-tools/root/usr/sbin/tscal" "$TOP/src/touch/tscal.c"
 	ipk_license jornada-tools "$TOP/LICENSE"
 
 	for n in "$I"/*/; do

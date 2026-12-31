@@ -1,0 +1,20 @@
+#!/bin/sh
+# touchscreen start | stop: the touchscreen as a mouse on the console (gpm), for programs that
+# know one: the settings, mc, htop. Off unless jornada.cfg has TOUCH=1; TOUCH_LIMITS=
+# has the four numbers of tscal.
+CFG=${CFG:-/mnt/cf/jornada.cfg}
+cfg() { cat "$CFG" 2>/dev/null | tr -d "\r" | sed -n "s/^$1=//p" | tail -n 1; }
+
+case $1 in
+start)
+	[ "$(cfg TOUCH)" = 1 ] || exit 0
+	limits=$(cfg TOUCH_LIMITS)
+	[ -z "$limits" ] || tscal $limits
+	pidof gpm >/dev/null && exit 0
+	for e in /sys/class/input/event*; do
+		[ "$(cat "$e/device/name")" = "HP Jornada touchscreen" ] || continue
+		exec gpm -m "/dev/input/${e##*/}" -t evabs -i 500 >/dev/null 2>&1
+	done ;;
+stop) killall gpm 2>/dev/null ;;
+*) echo "usage: touchscreen start | stop"; exit 1 ;;
+esac

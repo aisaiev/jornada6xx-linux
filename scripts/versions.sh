@@ -21,6 +21,7 @@ LIBMAD_VER=0.16.4
 BEARSSL_VER=0.6
 LIBARCHIVE_VER=3.8.12
 OPKG_VER=0.10.0
+GPM_VER=1.20.7
 
 GNU=https://ftpmirror.gnu.org/gnu
 
@@ -46,6 +47,7 @@ SOURCES=(
 "bearssl-$BEARSSL_VER.tar.gz|https://bearssl.org/bearssl-$BEARSSL_VER.tar.gz|6705bba1714961b41a728dfc5debbe348d2966c117649392f8c8139efc83ff14"
 "libarchive-$LIBARCHIVE_VER.tar.xz|https://github.com/libarchive/libarchive/releases/download/v$LIBARCHIVE_VER/libarchive-$LIBARCHIVE_VER.tar.xz|eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950"
 "opkg-$OPKG_VER.tar.gz|https://downloads.yoctoproject.org/releases/opkg/opkg-$OPKG_VER.tar.gz|4d099e010a5d262b34184fee4766bc60a8c7439741fb210aa11d51704afd04d1"
+"gpm-$GPM_VER.tar.gz|https://github.com/telmich/gpm/archive/refs/tags/$GPM_VER.tar.gz|fa199e5c7745506df32ebe84d5454385cd6b82cc5036e9247763e41eb4983259"
 )
 
 # Boot loader from the NetBSD/hpcsh release (SH3 build), SHA-512 from NetBSD's SHA512 file.

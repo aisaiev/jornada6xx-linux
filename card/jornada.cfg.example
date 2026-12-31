@@ -14,6 +14,10 @@ HOSTNAME=jornada
 #VERBOSE=1
 # No command line and no log on the serial port, to use it for something else.
 #SERIAL=0
+# The touchscreen is a mouse for the settings, mc and htop; takes a little memory.
+#TOUCH=1
+# Its limits, written by Calibrate in jornada-config.
+#TOUCH_LIMITS=40 950 80 910
 # Time zone, a name from /usr/share/jornada/timezones. Without it the clock shows UTC.
 #TIMEZONE=Europe/Kyiv
 # Wi-Fi with a Cisco Aironet 340/350 PC Card: open or WEP networks only, no WPA.

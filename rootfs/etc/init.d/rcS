@@ -46,6 +46,7 @@ b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^BRIGHTNESS=\([0-9]
 # the same for the contrast (CONTRAST=0..15)
 b=$(tr -d '\r' < /mnt/cf/jornada.cfg 2>/dev/null | sed -n 's/^CONTRAST=\([0-9]\{1,2\}\)$/\1/p')
 [ -n "$b" ] && contrast "$b"
+touchscreen start
 acpid  # power button, Fn + - and = -> /etc/acpi
 [ -n "$serial" ] || exit 0
 echo

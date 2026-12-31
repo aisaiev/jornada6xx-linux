@@ -1,0 +1,103 @@
+--- a/src/mice.c
++++ b/src/mice.c
+@@ -254,6 +254,64 @@
+    }
+    return 0;
+ }
++
++/*
++ * Touch screens and other absolute devices. The limits come from the kernel (EVIOCGABS), so
++ * they are calibrated with EVIOCSABS; they are read again at every touch.
++ */
++static int abs_cell(int v, const struct input_absinfo *a, int cells, int *real)
++{
++   int range = a->maximum - a->minimum;
++
++   if (range <= 0)
++      return 1;
++   v -= a->minimum;
++   v = v < 0 ? 0 : v > range ? range : v;
++   *real = (long) v * 16383 / range;
++   return 1 + (long) v * cells / (range + 1);
++}
++
++static int M_evabs (Gpm_Event * state, unsigned char *data)
++{
++   static struct input_absinfo ax, ay;
++   static int x, y, touch, was;
++   struct input_event e;
++   struct winsize size;
++   int fd;
++
++   (void) memcpy (&e, data, sizeof (struct input_event));
++   if (e.type == EV_ABS && e.code == ABS_X)
++      x = e.value;
++   else if (e.type == EV_ABS && e.code == ABS_Y)
++      y = e.value;
++   else if (e.type == EV_KEY && (e.code == BTN_TOUCH || e.code == BTN_LEFT))
++      touch = e.value;
++   if (e.type != EV_SYN)
++      return -1;                /* the report is not complete */
++   if (touch && !was) {
++      if (ioctl (which_mouse->fd, EVIOCGABS (ABS_X), &ax) < 0 ||
++          ioctl (which_mouse->fd, EVIOCGABS (ABS_Y), &ay) < 0)
++         return -1;
++      x = ax.value;             /* a coordinate that did not change is not sent */
++      y = ay.value;
++      /* another console may have another font */
++      if ((fd = open_console (O_RDONLY)) >= 0) {
++         if (ioctl (fd, TIOCGWINSZ, &size) == 0 && size.ws_col && size.ws_row) {
++            win = size;
++            maxx = win.ws_col;
++            maxy = win.ws_row;
++         }
++         close (fd);
++      }
++   }
++   was = touch;
++   if (touch) {
++      state->x = abs_cell (x, &ax, win.ws_col, &realposx);
++      state->y = abs_cell (y, &ay, win.ws_row, &realposy);
++   }
++   state->buttons = touch ? GPM_B_LEFT : 0;
++   return 0;
++}
+ #endif /* HAVE_LINUX_INPUT_H */
+ 
+ static int M_ms(Gpm_Event *state,  unsigned char *data)
+@@ -2404,6 +2462,9 @@
+    {"evdev", "Linux Event Device",
+             "", M_evdev, I_empty, STD_FLG,
+                         {0x00, 0x00, 0x00, 0x00} , 16, 16, 0, 0, NULL},
++   {"evabs", "Linux Event Device, absolute (touch screen)",
++            "", M_evabs, I_empty, STD_FLG,
++                        {0x00, 0x00, 0x00, 0x00} , 16, 16, 0, 1, NULL},
+ #endif /* HAVE_LINUX_INPUT_H */
+    {"exps2",   "IntelliMouse Explorer (ps2) - 3 buttons, wheel unused",
+            "ExplorerPS/2", M_imps2, I_exps2, STD_FLG,
+--- a/src/daemon/do_selection.c
++++ b/src/daemon/do_selection.c
+@@ -29,6 +29,10 @@
+    static int x1=1, y1=1, x2, y2;
+ #define UNPOINTER() 0
+ 
++   /* a finger or a pen on the screen needs no pointer, and it cannot paste what it selects */
++   if (!strcmp(which_mouse->m_type->name, "evabs"))
++      return 0;
++
+    x2=event->x; y2=event->y;
+    switch(GPM_BARE_EVENTS(event->type)) {
+       case GPM_MOVE:
+--- a/src/daemon/processmouse.c
++++ b/src/daemon/processmouse.c
+@@ -98,6 +98,10 @@
+ 
+          if (oldB != newB) {
+             eventFlag = (i!=0)*(which_mouse-mouse_table); /* 1 or 2 */
++            if (!i && (which_mouse->m_type)->absolute) { /* the pen came down at a new place */
++               event->dx = (nEvent.x) - (event->x);
++               event->dy = (nEvent.y) - (event->y);
++            }
+             break;
+          }
+ 

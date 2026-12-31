@@ -59,7 +59,7 @@ hpcboot sets the SCIF to 19200 and prints the banner `--------HPCBOOT--------`.
 |---|---|---|
 | Screen | `hitfb` | works, `/dev/fb0`, 80×30 console |
 | Keyboard | `jornada680_kbd` | works; keymap fixed for the US keyboard |
-| Touchscreen | `hp680_ts_input` | works, raw values of about 0–1023 (X to the right, Y down) |
+| Touchscreen | `hp680_ts_input` | works, raw values of about 0–1023 (X to the right, Y down); a mouse on the console through `gpm` |
 | CF | `pata_platform` | works (PIO) |
 | PC Card | `hd6446x_pcc` (OpenADK patch) | works with the D-Link DE-660CT (`pcnet_cs`) |
 | Wi-Fi | `airo_cs` (patch 0008) | Cisco AIR-PCM350, firmware 5.60.21: 11 Mbit/s, WEP; over SSH about 200 KB/s to the Jornada and 260–290 KB/s from it (690 and 680) |

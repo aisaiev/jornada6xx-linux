@@ -1,0 +1,46 @@
+--- a/mousewget.c
++++ b/mousewget.c
+@@ -23,6 +23,7 @@
+ 
+ #include <dlg_internals.h>
+ #include <dlg_keys.h>
++#include <sys/time.h>
+ 
+ static int
+ mouse_wgetch(WINDOW *win, int *fkey, bool ignore_errs)
+@@ -67,6 +68,24 @@
+ 			key += (x / p->step_x) + (y * row);
+ 			break;
+ 		    }
++		    /* the second touch of the same item is Enter */
++		    {
++			static struct timeval last;
++			static int last_key;
++			struct timeval now;
++			long ms;
++
++			gettimeofday(&now, NULL);
++			ms = (long) (now.tv_sec - last.tv_sec) * 1000
++			    + (now.tv_usec - last.tv_usec) / 1000;
++			if (key == last_key && ms >= 0 && ms < 700) {
++			    key = DLGK_ENTER;
++			    last_key = 0;
++			} else {
++			    last_key = key;
++			}
++			last = now;
++		    }
+ 		} else {
+ 		    (void) beep();
+ 		    mouse_err = TRUE;
+--- a/dialog.h
++++ b/dialog.h
+@@ -786,7 +786,7 @@
+ 
+ #if defined(NCURSES_MOUSE_VERSION)
+ 
+-#define	mouse_open() mousemask(BUTTON1_PRESSED, (mmask_t *) 0)
++#define	mouse_open() (mouseinterval(0), mousemask(BUTTON1_PRESSED, (mmask_t *) 0))
+ #define	mouse_close() mousemask(0, (mmask_t *) 0)
+ 
+ extern mseRegion * dlg_mouse_mkregion (int /*y*/, int /*x*/, int /*height*/, int /*width*/, int /*code*/);

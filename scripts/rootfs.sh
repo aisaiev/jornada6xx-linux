@@ -29,6 +29,7 @@ stage_rootfs() {
 	# programs
 	local b
 	for b in nano htop mc dialog; do "$T-strip" -o "$R/usr/bin/$b" "$PKG/usr/bin/$b"; done
+	mkdir -p "$R/usr/sbin"; "$T-strip" -o "$R/usr/sbin/gpm" "$PKG/usr/sbin/gpm"
 	for b in mcedit mcview mcdiff; do ln -sf mc "$R/usr/bin/$b"; done
 	"$T-strip" -o "$R/usr/bin/dropbearmulti" "$PKG/usr/bin/dropbearmulti"
 	for b in dropbear dbclient dropbearkey scp ssh; do ln -sf dropbearmulti "$R/usr/bin/$b"; done

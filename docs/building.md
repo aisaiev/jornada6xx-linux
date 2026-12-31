@@ -44,7 +44,7 @@ Meson is installed automatically, into `build/venv`.
 | `fetch` | downloads and verifies (SHA-256) the archives, `hpcboot-sh3.exe`, meson | `scripts/common.sh`, `scripts/versions.sh` |
 | `toolchain` | binutils + GCC (`sh3-linux-musl`, `-m3`), kernel headers, musl | `scripts/toolchain.sh` |
 | `busybox` | static BusyBox | `scripts/busybox.sh` |
-| `packages` | ncurses, nano, htop, dropbear, sftp-server, zlib, pcre2, libffi, glib, mc | `scripts/packages.sh` |
+| `packages` | gpm, ncurses, nano, htop, dropbear, sftp-server, zlib, pcre2, libffi, glib, mc | `scripts/packages.sh` |
 | `radio` | the radio player with libmad and BearSSL | `scripts/radio.sh` |
 | `opkg` | the package manager with libarchive | `scripts/opkg.sh` |
 | `kernel` | the patched kernel for the 690 and the 680, with the initramfs inside | `scripts/kernel.sh` |
@@ -66,7 +66,8 @@ rootfs/                our system files: /etc, startup scripts
 ipk/                   our packages: opkg, radio, wavplay and jornada-tools (jornada-config, wifi, bright …)
 card/                  files for the root of the card: example jornada.cfg, README.TXT
 src/                   our own small programs for the Jornada (wavplay) and src/radio: the radio player,
-                       its console font and the libmad patch
+                       its console font and the libmad patch; src/touch: the calibration (tscal) and
+                       the patches for gpm and dialog
 licenses/              license texts missing from the source tarballs (hpcboot)
 tools/                 PC utilities: serial console, file upload, memtest; mkipk.sh makes a package
 docs/                  documentation (Ukrainian version in docs/uk/)

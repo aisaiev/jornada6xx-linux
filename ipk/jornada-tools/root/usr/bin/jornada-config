@@ -289,13 +289,34 @@ Time         $(date '+%Y-%m-%d %H:%M %Z')\n\n
 github.com/aisaiev/jornada6xx-linux"
 }
 
+touch_menu() {
+	local c n
+	while :; do
+		[ "$(cfg TOUCH)" = 1 ] && c=1 || c=2
+		c=$(menu Touchscreen Back $c 1 "On, touch instead of a mouse" 2 "Off, only the icons beside the screen" \
+			3 "Calibrate, touch four crosses") || return
+		case $c in
+		1) set_cfg TOUCH 1 && touchscreen start ;;
+		2) set_cfg TOUCH "" && touchscreen stop ;;
+		3) if n=$(tscal 2>/dev/tty); then
+				set_cfg TOUCH_LIMITS "$n" && say Touchscreen "Saved."
+			else
+				say Touchscreen "The touches did not fit together, or there was none.\nNothing is changed."
+			fi
+			continue ;;
+		esac
+		return
+	done
+}
+
 system_menu() {
-	local c=1 a v s n
+	local c=1 a v s n t
 	while :; do
 		case $(autostart 2>&1) in *' is on'*) a=on ;; *) a=off ;; esac
 		[ "$(cfg VERBOSE)" = 1 ] && v="shown on the screen" || v="hidden"
 		[ "$(cfg SERIAL)" = 0 ] && s="free for other programs" || s="command line, 115200 baud"
-		c=$(menu "System Options" Back $c 1 "Autostart    $a" 2 "Kernel log   $v" 3 "Serial port  $s") || return
+		[ "$(cfg TOUCH)" = 1 ] && t="on" || t="off"
+		c=$(menu "System Options" Back $c 1 "Autostart    $a" 2 "Kernel log   $v" 3 "Serial port  $s" 4 "Touchscreen  $t") || return
 		case $c in
 		1) autostart_menu ;;
 		2) [ "$(cfg VERBOSE)" = 1 ] && n=2 || n=1
@@ -306,6 +327,7 @@ system_menu() {
 			n=$(menu "Serial port" Back $n 1 "A command line and the log, 115200 baud" 2 "Free for other programs (/dev/ttySC1)") || continue
 			[ "$n" = 2 ] && n=0 || n=
 			set_cfg SERIAL "$n" && say "Serial port" "Saved. It takes effect at the next start of Linux." ;;
+		4) touch_menu ;;
 		esac
 	done
 }
@@ -328,7 +350,7 @@ while c=$(menu "Jornada Configuration (jornada-config)" Finish $c \
 	1 "Network         Address, gateway, DNS, host name" \
 	2 "Wi-Fi           Choose a network and enter the key" \
 	3 "Display         Brightness, contrast, consoles" \
-	4 "System Options  Autostart, kernel log, serial port" \
+	4 "System Options  Autostart, serial port, touchscreen" \
 	5 "Time            Time zone, set the clock" \
 	6 "Update          New versions of the programs" \
 	7 "About           Model, memory, battery, address" \

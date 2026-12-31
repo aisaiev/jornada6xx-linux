@@ -100,8 +100,8 @@ the console. `del` is KPDOT. For `fn` see [below](#the-fn-key-and-brightness).
 ![jornada-config on a Jornada 690](images/jornada-config.png)
 
 The icon at the top beside the screen or the command `jornada-config` opens the settings: addresses,
-Wi-Fi, brightness, contrast, the number of consoles, autostart, the kernel log, the serial port, the time
-zone, the clock and updates. Choose with the arrows and Enter, Tab goes to the buttons, Esc goes back. Programs on
+Wi-Fi, brightness, contrast, the number of consoles, autostart, the kernel log, the serial port, the touchscreen, the time
+zone, the clock and updates. Choose with the arrows and Enter, Tab goes to the buttons, Esc goes back. With the [touchscreen](#touchscreen) switched on, touch works too. Programs on
 the other consoles keep running.
 
 Everything is kept in `jornada.cfg` on the card, so you can edit that file as well. The time zone is
@@ -116,6 +116,22 @@ The serial port has a command line at 115200 baud. `SERIAL=0` in `jornada.cfg` (
 `/dev/ttySC1` for other programs from the next start on; serious errors of the kernel still go there.
 
 The Wi-Fi card cannot tell WPA networks from WEP ones. The list marks both as protected, but only WEP works.
+
+## Touchscreen
+
+The stylus can work as a mouse in programs that know one. This is off at first, because it takes a little
+memory; switch it on in System Options → Touchscreen (`TOUCH=1` in `jornada.cfg`). Then:
+
+- `jornada-config`: a touch chooses a line, a double touch opens it; the buttons take a touch as well;
+- `mc`: a double touch opens a file or a folder, the menu at the top and the keys 1–10 at the bottom work too;
+- `htop`: a touch chooses a process or presses a button at the bottom.
+
+On the command line a touch does nothing.
+
+If the touches miss, choose System Options → Touchscreen → Calibrate and touch the middle of four crosses,
+holding the stylus there for about half a second. The result is `TOUCH_LIMITS=` in `jornada.cfg`; delete that
+line to return to the default. The icons beside the screen work
+without it too.
 
 ## Installing and updating programs
 

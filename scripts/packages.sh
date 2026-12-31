@@ -7,6 +7,38 @@ stage_packages() {
 	rm -rf "$PKG"; mkdir -p "$PKG"
 	target_env
 
+	log "  gpm $GPM_VER (the touchscreen as a mouse)"
+	unpack "gpm-$GPM_VER.tar.gz"
+	run gpm-patch patch -p1 -i "$TOP/src/touch/gpm-evabs.patch"
+	# without its configure, which would need autotools here; the parts are those of src/Makefile.in
+	cd src
+	local d
+	for d in SYSLOG VSYSLOG SYSLOG_H LINUX_INPUT_H LINUX_MAJOR_H LINUX_TTY_H SYS_SYSMACROS_H __U32; do
+		echo "#define HAVE_$d 1"
+	done > headers/config.h
+	cat >> headers/config.h <<-EOF
+	#define PACKAGE_VERSION "$GPM_VER"
+	#define GPM_ABI_LEV 2
+	#define GPM_ABI_AGE 1
+	#define GPM_ABI_REV 0
+	#define GPM_ABI_FULL "2.1.0"
+	#define SYSCONFDIR "/etc"
+	#define SBINDIR "/usr/sbin"
+	#include <stdlib.h>
+	#include <string.h>
+	#include <strings.h>
+	#include <sys/sysmacros.h>
+	EOF
+	local G="$T-gcc -Os -m3 -std=gnu17 -fcommon -w -D_GNU_SOURCE -DHAVE_CONFIG_H -I. -include headers/config.h"
+	mkdir -p "$PKG/usr/sbin"
+	run gpm-build $G -o "$PKG/usr/sbin/gpm" mice.c twiddler.c synaptics.c report.c tools.c \
+		daemon/*.c generic/isodigit.c generic/getsym.c -lm
+	# the library goes into ncurses and mc
+	run gpm-lib $G -fPIC -c lib/liblow.c lib/libhigh.c lib/libxtra.c lib/report-lib.c tools.c
+	rm -f "$SYS/usr/lib/libgpm.a"
+	"$T-ar" rcs "$SYS/usr/lib/libgpm.a" {liblow,libhigh,libxtra,report-lib,tools}.o
+	cp headers/gpm.h "$SYS/usr/include/"
+
 	log "  ncurses $NCURSES_VER (wide chars, shared)"
 	unpack "ncurses-$NCURSES_VER.tar.gz"
 	mkdir -p _b && cd _b
@@ -15,7 +47,7 @@ stage_packages() {
 		--without-ada --without-progs --without-tests --without-manpages --disable-db-install \
 		--enable-widec --enable-pc-files --with-pkg-config-libdir=/usr/lib/pkgconfig \
 		--with-default-terminfo-dir=/usr/share/terminfo --with-terminfo-dirs=/usr/share/terminfo \
-		--disable-stripping
+		--disable-stripping --with-gpm --without-dlsym
 	run ncurses-build make -j"$J"
 	run ncurses-install make DESTDIR="$SYS" install
 	# mc looks for <ncurses/ncurses.h> and -lncurses
@@ -33,6 +65,7 @@ stage_packages() {
 
 	log "  dialog $DIALOG_VER"
 	unpack "dialog-$DIALOG_VER.tgz" "dialog-$DIALOG_VER"
+	run dialog-patch patch -p1 -i "$TOP/src/touch/dialog-touch.patch"
 	run dialog-configure env CFLAGS="$CFLAGS $BOOL" ./configure --host=$T --prefix=/usr \
 		--with-ncursesw --with-curses-dir="$SYS/usr" --enable-widec --disable-nls --disable-rpath-hack
 	run dialog-build make -j"$J"
@@ -128,7 +161,7 @@ stage_packages() {
 	# interpreter paths go into mc's scripts: the target's, not those of the build machine
 	run mc-configure env CFLAGS="$CFLAGS $BOOL" PERL="/usr/bin/env perl" PYTHON="/usr/bin/env python3" \
 		RUBY="/usr/bin/env ruby" ./configure --host=$T --prefix=/usr \
-		--sysconfdir=/etc --disable-nls --without-x --without-gpm-mouse --with-screen=ncurses \
+		--sysconfdir=/etc --disable-nls --without-x --with-gpm-mouse --with-screen=ncurses \
 		--with-ncurses-includes="$SYS/usr/include" --with-ncurses-libs="$SYS/usr/lib" \
 		--disable-vfs-sftp --disable-doxygen-doc
 	# mc prints its configure arguments (build paths) in "mc --configure-options"

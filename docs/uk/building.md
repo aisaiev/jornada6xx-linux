@@ -44,7 +44,7 @@ Meson ставиться сам, у `build/venv`.
 | `fetch` | завантажує й перевіряє (SHA-256) архіви, `hpcboot-sh3.exe`, meson | `scripts/common.sh`, `scripts/versions.sh` |
 | `toolchain` | binutils + GCC (`sh3-linux-musl`, `-m3`), заголовки ядра, musl | `scripts/toolchain.sh` |
 | `busybox` | статичний BusyBox | `scripts/busybox.sh` |
-| `packages` | ncurses, nano, htop, dropbear, sftp-server, zlib, pcre2, libffi, glib, mc | `scripts/packages.sh` |
+| `packages` | gpm, ncurses, nano, htop, dropbear, sftp-server, zlib, pcre2, libffi, glib, mc | `scripts/packages.sh` |
 | `radio` | радіоплеєр із libmad і BearSSL | `scripts/radio.sh` |
 | `opkg` | менеджер пакетів із libarchive | `scripts/opkg.sh` |
 | `kernel` | ядро з патчами для 690 і 680, initramfs усередині | `scripts/kernel.sh` |
@@ -66,7 +66,8 @@ rootfs/                наші файли системи: /etc, скрипти 
 ipk/                   наші пакети: opkg, radio, wavplay і jornada-tools (jornada-config, wifi, bright …)
 card/                  файли для кореня картки: приклад jornada.cfg, README.TXT
 src/                   наші маленькі програми для Jornada (wavplay) і src/radio: радіоплеєр,
-                       консольний шрифт для нього і патч libmad
+                       консольний шрифт для нього і патч libmad; src/touch: калібрування (tscal)
+                       і патчі для gpm та dialog
 licenses/              тексти ліцензій, яких немає в архівах вихідних кодів (hpcboot)
 tools/                 утиліти для ПК: консоль через порт, заливання файлів, memtest; mkipk.sh робить пакет
 docs/                  документація (українська — в docs/uk/)
