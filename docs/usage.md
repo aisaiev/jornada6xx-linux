@@ -101,7 +101,7 @@ the console. `del` is KPDOT. For `fn` see [below](#the-fn-key-and-brightness).
 
 The icon at the top beside the screen or the command `jornada-config` opens the settings: addresses,
 Wi-Fi, brightness, contrast, the number of consoles, autostart, the kernel log, the serial port, the time
-zone and the clock. Choose with the arrows and Enter, Tab goes to the buttons, Esc goes back. Programs on
+zone, the clock and updates. Choose with the arrows and Enter, Tab goes to the buttons, Esc goes back. Programs on
 the other consoles keep running.
 
 Everything is kept in `jornada.cfg` on the card, so you can edit that file as well. The time zone is
@@ -119,8 +119,9 @@ The Wi-Fi card cannot tell WPA networks from WEP ones. The list marks both as pr
 
 ## Installing and updating programs
 
-`opkg` gets programs from [jornada6xx-packages](https://github.com/aisaiev/jornada6xx-packages) and needs
-the network:
+To update, choose `Update` in the [settings](#settings). It also offers to bring back your programs after a
+new `rootfs.img`. To install and remove programs use `opkg`; it gets them from
+[jornada6xx-packages](https://github.com/aisaiev/jornada6xx-packages) over the network:
 
 ```
 opkg update            get the list of packages
@@ -128,12 +129,14 @@ opkg list              what there is
 opkg install doom      install
 opkg upgrade           bring everything installed up to date
 opkg remove doom       remove
+opkg restore           install again what the card remembers
 ```
 
 - `radio`, `wavplay`, `jornada-tools` (the settings, the small commands, the console fonts) and `opkg` itself
   are packages too, already installed, so `opkg upgrade` updates them without a new `rootfs.img`.
   The kernel and the other programs come with a new release only.
-- A new `rootfs.img` is a fresh system: install your packages again. Files on the card stay.
+- A new `rootfs.img` is a fresh system. `opkg` keeps the names of the programs you installed in `packages.txt`
+  on the card, so `opkg restore` or `Update` brings them back. Files on the card stay.
 - Without a network copy an `.ipk` file to the card: `opkg install /mnt/cf/packages/doom_*.ipk`.
 - The list of packages is signed, and `opkg` refuses it if the signature is wrong. The keys are in
   `/etc/opkg/keys`, the address in `/etc/opkg/opkg.conf`.

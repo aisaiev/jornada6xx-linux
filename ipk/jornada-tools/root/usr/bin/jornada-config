@@ -251,6 +251,27 @@ time_menu() {
 	done
 }
 
+# run opkg with its messages in a window
+opkg_box() { # TITLE ARGUMENTS...
+	local t=$1; shift
+	{ opkg "$@" 2>&1 && echo "Done." || echo "Not everything went well, see above."; } |
+		dlg --title " $t " --programbox 18 76
+}
+update_menu() {
+	local new old
+	[ -n "$(address)" ] || { say Update "Updates come over the network.\nThere is no connection now."; return; }
+	busy Update "Getting the list of packages..."
+	opkg update >/dev/null 2>&1 || { say Update "The list of packages could not be read.\nPlease try again a little later."; return; }
+	new=$(opkg list-upgradable 2>/dev/null | awk '{ printf "  %-16s %s -> %s\\n", $1, $3, $5 }')
+	old=$(opkg restore -n | awk '{ printf "  %s\\n", $1 }')
+	[ -n "$new$old" ] || { say Update "Everything is up to date."; return; }
+	[ -z "$new" ] || ! dlg --title " Update " --yes-label Update --no-label Back --yesno "\nThere are new versions:\n\n$new" 0 0 ||
+		opkg_box Update upgrade
+	[ -z "$old" ] || ! dlg --title " Update " --yes-label Install --no-label Back \
+		--yesno "\nThese programs were installed before, but are not\nin this system:\n\n$old\nInstall them again?" 0 0 ||
+		opkg_box Update restore
+}
+
 about() {
 	local ac st pct bat
 	read -r _ _ _ ac st _ pct _ < /proc/apm 2>/dev/null
@@ -309,8 +330,9 @@ while c=$(menu "Jornada Configuration (jornada-config)" Finish $c \
 	3 "Display         Brightness, contrast, consoles" \
 	4 "System Options  Autostart, kernel log, serial port" \
 	5 "Time            Time zone, set the clock" \
-	6 "About           Model, memory, battery, address" \
-	7 "Reboot          Restart the Jornada"); do
-	case $c in 1) network ;; 2) wifi_menu ;; 3) display ;; 4) system_menu ;; 5) time_menu ;; 6) about ;; 7) reboot_menu ;; esac
+	6 "Update          New versions of the programs" \
+	7 "About           Model, memory, battery, address" \
+	8 "Reboot          Restart the Jornada"); do
+	case $c in 1) network ;; 2) wifi_menu ;; 3) display ;; 4) system_menu ;; 5) time_menu ;; 6) update_menu ;; 7) about ;; 8) reboot_menu ;; esac
 done
 clear

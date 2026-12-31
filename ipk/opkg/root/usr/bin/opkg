@@ -1,0 +1,41 @@
+#!/bin/sh
+# opkg that remembers on the CF card what was installed: packages.txt, one name in a line.
+# After a new rootfs.img `opkg restore` installs all of it again (-n: only show what is missing).
+OPKG=/usr/libexec/opkg
+STATUS=/var/lib/opkg/status
+LIST=${LIST:-/mnt/cf/packages.txt}
+
+# installed packages; with 1 without those that came only because others need them
+names() {
+	awk -v m="$1" 'BEGIN { RS = "" }
+		/\nStatus: [^\n]* installed(\n|$)/ && !(m && /\nAuto-Installed: yes/) { print $2 }' $STATUS 2>/dev/null
+}
+wanted() { [ ! -f "$LIST" ] || tr -d '\r' < "$LIST" | grep '^[a-z0-9][a-z0-9+.-]*$'; }
+# the lines of $1 that are not in $2
+minus() { echo "$1" | N=$2 awk 'BEGIN { n = split(ENVIRON["N"], a, "\n"); for (i = 1; i <= n; i++) s[a[i]] } $0 != "" && !($0 in s)'; }
+
+if [ "$1" = restore ]; then
+	todo=$(minus "$(wanted)" "$(names)")
+	[ "$2" = -n ] && { [ -z "$todo" ] || echo "$todo"; exit 0; }
+	[ -n "$todo" ] || { echo "Nothing is missing."; exit 0; }
+	$OPKG update || exit 1
+	r=0
+	for p in $todo; do $OPKG install "$p" || r=1; done
+	sync
+	exit $r
+fi
+
+case " $* " in
+*' install '* | *' remove '* | *' upgrade '*) ;;
+*) exec $OPKG "$@" ;;
+esac
+before=$(names 1)
+$OPKG "$@"
+r=$?
+after=$(names 1)
+new=$(minus "$after" "$before") gone=$(minus "$before" "$after")
+if [ -n "$new$gone" ] && [ -d "${LIST%/*}" ]; then
+	{ minus "$(wanted)" "$gone"; echo "$new"; } | awk '$0 != "" && !s[$0]++' > "$LIST.new" && mv "$LIST.new" "$LIST"
+fi
+sync	# the next Reset may come soon
+exit $r

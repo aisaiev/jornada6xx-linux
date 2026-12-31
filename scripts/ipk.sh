@@ -15,9 +15,9 @@ make_ipks() {
 	local I=$WORK/ipk n font=$SRC/linux-$LINUX_VER/lib/fonts/font_pearl_8x8.c
 	rm -rf "$I" "$OUT/packages"; mkdir -p "$I" "$OUT/packages"
 	cp -a "$TOP/ipk/." "$I/"
-	mkdir -p "$I"/{opkg,radio,wavplay}/root/usr/bin
+	mkdir -p "$I"/{radio,wavplay}/root/usr/bin "$I/opkg/root/usr/libexec"
 
-	cp "$WORK/opkg/opkg" "$I/opkg/root/usr/bin/"
+	cp "$WORK/opkg/opkg" "$I/opkg/root/usr/libexec/"
 	ipk_license opkg "$SRC/opkg-$OPKG_VER/COPYING" "$SRC/libarchive-$LIBARCHIVE_VER/COPYING" \
 		"$SRC/bearssl-$BEARSSL_VER/LICENSE.txt" "$SRC/zlib-$ZLIB_VER/LICENSE"
 
