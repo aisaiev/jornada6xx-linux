@@ -19,6 +19,8 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0010-Input-hp680_ts-…` | the four icons beside the screen did nothing; they are keys now | Jornada 680/690 |
 | `0011-backlight-hp680_bl-…` | the contrast of the screen could not be set | Jornada 680/690 |
 | `0012-sh-hp6xx-…` | the battery showed about a third when it was empty, mains were not seen | Jornada 680/690 |
+| `0013-fbdev-bitblit-…` | text was not drawn once the console pans (from upstream, by Tingjie Zhong) | every fbdev driver that pans |
+| `0014-fbdev-hitfb-…` | the console scrolled slowly | Jornada 6xx |
 
 ## 0001: sh-sci
 
@@ -119,6 +121,23 @@ Four pins of port B of the HD64461 set it, 16 levels; which ones comes from the 
 The machine switches off at about 630 on the ADC, and the driver took 486 for empty. The range and the port
 bits for mains and charging come from the `j6x0pwr` driver of NetBSD. The "time left" was twice the ADC value
 and is gone.
+
+## 0013, 0014: scrolling
+
+For every new line fbcon drew the changed text of the whole screen again. The video memory has 512 KB and
+the screen needs 300, so with `CONFIG_FRAMEBUFFER_CONSOLE_LEGACY_ACCELERATION` the console moves the start of
+the display and draws only the new line; the whole screen is drawn again about once in 21 lines.
+
+1. 0013 is commit `06fccf840640` of mainline as is. Without it the lines below the first screen of the video
+   memory stay empty.
+2. The HD64461 can copy by itself, but needs 97 ms for the screen, more than drawing the text. 0014 stops
+   `hitfb` from offering the copy, so fbcon pans.
+
+On a 690, 25 KB of `ls -l` take 4.0 s instead of 23.3 s; a 680 needs 4.0 s too. Lines that are nearly the same are the one case that
+got a little slower (1000 of them: 7.7 s instead of 6.5 s).
+
+The visible part of `/dev/fb0` no longer always starts at offset 0; `/sys/class/graphics/fb0/pan` tells where
+it is. A program that draws there has to set `yoffset` to 0 first (`FBIOPAN_DISPLAY`), as Doom and links do.
 
 ## Still worth doing
 
