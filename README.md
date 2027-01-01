@@ -93,3 +93,8 @@ Windows CE ── hpcboot-sh3.exe ── jornada690.elf (kernel + built-in initr
 
 [GPL-2.0-only](LICENSE), like the Linux kernel itself. Patch `0004` is by Artur Rojek, also GPL-2.0.
 The programs built into the image (BusyBox, musl, mc, dropbear and others) have their own licenses.
+
+## Trademarks
+
+This is a hobby project. It is not affiliated with or endorsed by HP, Microsoft or any other company named here.
+HP, Jornada, Windows and the other names are trademarks of their owners.
