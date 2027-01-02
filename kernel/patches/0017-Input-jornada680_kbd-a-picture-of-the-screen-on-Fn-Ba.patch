@@ -1,0 +1,30 @@
+From: Anton Isaiev <aisaiev@aisaiev.net>
+Date: Sat, 2 Jan 2027 15:40:00 +0200
+Subject: [PATCH] Input: jornada680_kbd - a picture of the screen on Fn + Backspace
+
+There is no Print Screen on this keyboard. Report KEY_PRINT and not
+KEY_SYSRQ: the console gives a character for the latter.
+
+Signed-off-by: Anton Isaiev <aisaiev@aisaiev.net>
+---
+diff --git a/drivers/input/keyboard/jornada680_kbd.c b/drivers/input/keyboard/jornada680_kbd.c
+--- a/drivers/input/keyboard/jornada680_kbd.c
++++ b/drivers/input/keyboard/jornada680_kbd.c
+@@ -81,7 +81,8 @@
+  * Fn legend; the machine has no other keys for them. Some need Shift on a US
+  * layout, so the driver holds it for them. The currency signs are not on a US
+  * layout at all: they are AltGr + 3 and 4, for the keymap to define. PgUp to
+- * End, the backlight and the volume are on Fn for convenience.
++ * End, the backlight, the volume and a picture of the screen are on Fn for
++ * convenience.
+  *
+  * HP calls the key Fn or AltGr, depending on the country: with a letter that
+  * has nothing printed on it, it is AltGr.
+@@ -108,6 +109,7 @@
+ 	{ KEY_EQUAL,		KEY_BRIGHTNESSUP },
+ 	{ KEY_COMMA,		KEY_VOLUMEDOWN },
+ 	{ KEY_DOT,		KEY_VOLUMEUP },
++	{ KEY_BACKSPACE,	KEY_PRINT },
+ };
+ 
+ /*

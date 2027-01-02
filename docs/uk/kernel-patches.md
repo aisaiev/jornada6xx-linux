@@ -23,6 +23,7 @@
 | `0014-fbdev-hitfb-…` | консоль повільно прокручувалася | Jornada 6xx |
 | `0015-ALSA-sh-dac_audio-…` | гучність не регулювалася; тепер є одна на все, що грає | Jornada 6xx |
 | `0016-Input-jornada680_kbd-…` | гучність на Fn + `,` і `.` | Jornada 680/690 |
+| `0017-Input-jornada680_kbd-…` | знімок екрана на Fn + Backspace (`KEY_PRINT`) | Jornada 680/690 |
 
 ## 0001: sh-sci
 

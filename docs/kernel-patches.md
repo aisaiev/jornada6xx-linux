@@ -23,6 +23,7 @@ descriptions are in the files). They have not been sent to the mailing lists yet
 | `0014-fbdev-hitfb-…` | the console scrolled slowly | Jornada 6xx |
 | `0015-ALSA-sh-dac_audio-…` | no volume control; now there is one for everything that plays | Jornada 6xx |
 | `0016-Input-jornada680_kbd-…` | the volume on Fn + `,` and `.` | Jornada 680/690 |
+| `0017-Input-jornada680_kbd-…` | a picture of the screen on Fn + Backspace (`KEY_PRINT`) | Jornada 680/690 |
 
 ## 0001: sh-sci
 

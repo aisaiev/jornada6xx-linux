@@ -65,7 +65,7 @@ initramfs/             /init (монтує rootfs.img з CF) і аварійна
 rootfs/                наші файли системи: /etc, скрипти старту
 ipk/                   наші пакети: opkg, radio, wavplay і jornada-tools (jornada-config, wifi, bright …)
 card/                  файли для кореня картки: приклад jornada.cfg, README.TXT
-src/                   наші маленькі програми для Jornada (wavplay, volume) і src/radio: радіоплеєр,
+src/                   наші маленькі програми для Jornada (wavplay, volume, screenshot) і src/radio: радіоплеєр,
                        консольний шрифт для нього і патч libmad; src/touch: калібрування (tscal)
                        і патчі для gpm та dialog
 licenses/              тексти ліцензій, яких немає в архівах вихідних кодів (hpcboot)

@@ -121,7 +121,8 @@ holds Shift by itself where the symbol needs it. The arrows give PgUp, PgDn, Hom
 these are printed in yellow, the colour of `alt`, but Alt + ←/→ switches consoles in Linux), and `-`
 and `=` give `KEY_BRIGHTNESSDOWN`/`UP`, which `acpid` catches
 (`/etc/acpi.map`, `/etc/acpid.conf`) to run `bright -` / `bright +`. In the same way
-`,` and `.` give `KEY_VOLUMEDOWN`/`UP` for `volume -` / `volume +`.
+`,` and `.` give `KEY_VOLUMEDOWN`/`UP` for `volume -` / `volume +`,
+and Backspace gives `KEY_PRINT` for `screenshot`.
 
 The `jornada680_kbd` table came from a model with a Japanese layout. Fixed for the US keyboard
 (scancode → key): 56 Ctrl, 52 Windows (Meta), 60 `/`, 97 `\`, 0–2 (icons 9–11 of the top row) F9–F11.

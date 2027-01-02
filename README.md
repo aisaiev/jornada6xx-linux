@@ -30,7 +30,7 @@ but everything else is different on the 6xx: the CPU, the kernel and the boot lo
 | Starting by itself | ✅ | `autostart on`: after a Reset straight into Linux, without a touch ([how](docs/install.md#starting-by-itself)) |
 | Memory | ✅ | 690: 32 MB at `0x0d000000`; 680: 16 MB at `0x0c000000` ([hardware](docs/hardware.md#memory)) |
 | 640×240 screen, console | ✅ | `hitfb`, 16-bit colour, 80×30 text console |
-| Keyboard | ✅ | keymap fixed by a patch; Ukrainian layout on Alt + Shift ([usage](docs/usage.md#ukrainian-layout)); Fn gives the printed symbols <code>~ &#96; { } [ ]</code>, PgUp/PgDn/Home/End, brightness and volume ([usage](docs/usage.md#the-fn-key-and-brightness)) |
+| Keyboard | ✅ | keymap fixed by a patch; Ukrainian layout on Alt + Shift ([usage](docs/usage.md#ukrainian-layout)); Fn gives the printed symbols <code>~ &#96; { } [ ]</code>, PgUp/PgDn/Home/End, brightness, volume and screenshots ([usage](docs/usage.md#the-fn-key-and-brightness)) |
 | Touchscreen | ✅ | can be a mouse in the settings, `mc`, `htop` and the radio ([usage](docs/usage.md#touchscreen)); the [icons beside it](docs/usage.md#the-icons-beside-the-screen) work too |
 | CF card | ✅ | `pata_platform`; the root filesystem is `rootfs.img` on the card |
 | Serial port | ✅ | 115200 8N1, console and login |

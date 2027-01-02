@@ -34,7 +34,9 @@ make_ipks() {
 	python3 "$TOP/src/mkkeymap.py" "$SRC/linux-$LINUX_VER/drivers/tty/vt/defkeymap.c_shipped" "$s/keymaps/jornada.bkeymap"
 	"$T-gcc" -Os -m3 -Wall -s -o "$I/jornada-tools/root/usr/sbin/tscal" "$TOP/src/touch/tscal.c"
 	"$T-gcc" -Os -m3 -Wall -s -o "$I/jornada-tools/root/usr/bin/volume" "$TOP/src/volume.c"
-	ipk_license jornada-tools "$TOP/LICENSE"
+	"$T-gcc" -Os -m3 -Wall -s -I"$SYS/usr/include" -L"$SYS/usr/lib" -o "$I/jornada-tools/root/usr/bin/screenshot" \
+		"$TOP/src/screenshot.c" -l:libz.a
+	ipk_license jornada-tools "$TOP/LICENSE" "$SRC/zlib-$ZLIB_VER/LICENSE"
 
 	for n in "$I"/*/; do
 		# whatever the umask of this PC is

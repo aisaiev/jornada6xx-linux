@@ -91,6 +91,7 @@ encryption.
 | `jornada-config` | settings in menus, see [below](#settings) |
 | `opkg` | installs and updates programs, see [below](#installing-and-updating-programs) |
 | `apm` | mains or battery, and how full the battery is |
+| `screenshot` | saves a picture of the screen on the card, see [below](#pictures-of-the-screen) |
 | `autostart` | start Linux by itself after a Reset, see [installing](install.md#starting-by-itself) |
 | `jinfo` | hardware report in `/tmp/jinfo.txt` and in `JINFO.TXT` on the card |
 | BusyBox | `vi`, `less`, `wget`, `nc`, `ping`, `ip`, `ntpd`, `hwclock`, `devmem` … |
@@ -234,6 +235,7 @@ are three; `SCREENS=2` in `jornada.cfg` makes it two, up to 6 are possible. It t
 | ↑, ↓, ←, → | PgUp, PgDn, Home, End |
 | `-`, `=` | darker, brighter |
 | `,`, `.` | quieter, louder |
+| Backspace | a [picture of the screen](#pictures-of-the-screen) |
 
 The symbols are the ones printed on the keys in black, like `fn` itself. Num Lock
 turns the right half of the keyboard into the keypad printed there in small letters:
@@ -267,6 +269,20 @@ volume +        # louder (volume - for quieter)
 
 The volume counts for everything that plays, on top of the volume a program has itself. `VOLUME=70` in
 `jornada.cfg` sets it at boot; without it that is 100. Very quiet sound is a little coarse: the DAC has 8 bits.
+
+## Pictures of the screen
+
+**Fn + Backspace** saves what is on the screen, in any program: the console, mc, links, games. The backlight
+blinks when the picture is taken. It is a PNG file in the folder `screenshots` on the card, named by the date and
+the time.
+
+```bash
+screenshot              # the same from the command line, also over SSH
+screenshot 5            # in 5 seconds: time to go to another console
+screenshot 5 /tmp/a.png # with a name of its own
+```
+
+The key needs the kernel of v2.3 or later; the command works with older ones too.
 
 ## Ukrainian layout
 

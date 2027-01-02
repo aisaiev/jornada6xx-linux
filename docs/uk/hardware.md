@@ -119,7 +119,8 @@ Fn (скан-код 47) — `KEY_FN`. Поки вона затиснута (па
 де він потрібен для символу, драйвер натискає сам. Стрілки дають PgUp, PgDn, Home і End (на клавішах
 вони надруковані жовтим, як `alt`, але Alt + ←/→ у Linux перемикає консолі), а `-` і `=` — `KEY_BRIGHTNESSDOWN`/`UP`, їх ловить `acpid`
 (`/etc/acpi.map`, `/etc/acpid.conf`) і викликає `bright -` / `bright +`. Так само
-`,` і `.` дають `KEY_VOLUMEDOWN`/`UP` для `volume -` / `volume +`.
+`,` і `.` дають `KEY_VOLUMEDOWN`/`UP` для `volume -` / `volume +`,
+а Backspace — `KEY_PRINT` для `screenshot`.
 
 Таблиця `jornada680_kbd` була від моделі з японською розкладкою. Для US-клавіатури
 виправлено (скан-код → клавіша): 56 Ctrl, 52 Windows (Meta), 60 `/`, 97 `\`,
