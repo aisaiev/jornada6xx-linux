@@ -59,11 +59,15 @@ A Cisco Aironet 340/350 PC Card in place of the wired one. Settings in `jornada.
 ```
 WIFI_SSID=name
 WIFI_KEY=0123456789
-WIFI_IP=192.168.1.90/24
+WIFI_IP=192.168.2.90/24
+WIFI_GATEWAY=192.168.2.1
+WIFI_DNS=192.168.2.1
 ```
 
 - `WIFI_KEY` is a WEP key, 10 or 26 hex digits. Leave the line out for an open network.
-- Without `WIFI_IP` the address comes from DHCP; with it, `GATEWAY` and `DNS` apply as well.
+- Without `WIFI_IP` the address, the gateway and the DNS server all come from DHCP.
+- `WIFI_GATEWAY` and `WIFI_DNS` go with `WIFI_IP`, for a Wi-Fi network separate from the wired one. Without
+  them `GATEWAY` and `DNS` of the wired card are used, which is enough when both are in the same network.
 
 ```bash
 wifi            # status and signal

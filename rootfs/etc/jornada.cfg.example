@@ -24,7 +24,10 @@ HOSTNAME=jornada
 #TIMEZONE=Europe/Kyiv
 # Wi-Fi with a Cisco Aironet 340/350 PC Card: open or WEP networks only, no WPA.
 # WIFI_KEY is a WEP key, 10 or 26 hex digits; leave it out for an open network.
-# The address comes from DHCP unless WIFI_IP is set (GATEWAY and DNS above are then used too).
+# The address comes from DHCP unless WIFI_IP is set. WIFI_GATEWAY and WIFI_DNS go with it;
+# without them GATEWAY and DNS above are used.
 #WIFI_SSID=jornada-guest
 #WIFI_KEY=
-#WIFI_IP=192.168.1.90/24
+#WIFI_IP=192.168.2.90/24
+#WIFI_GATEWAY=192.168.2.1
+#WIFI_DNS=192.168.2.1

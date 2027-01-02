@@ -66,16 +66,18 @@ ask_ip() { # TITLE TEXT VALUE [1 with a length]; may be left empty
 	return 1
 }
 
-edit_address() { # KEY TITLE
-	local key=$1 how ip gw dns
+edit_address() { # IP or WIFI_IP, TITLE
+	local key=$1 p=${1%IP} how ip gw dns
 	[ -n "$(cfg "$key")" ] && how=2 || how=1
 	how=$(menu "$2" Back $how 1 "Automatic (DHCP)" 2 "By hand") || return
 	if [ "$how" = 1 ]; then set_cfg "$key" "" && reconnect; return; fi
 	ip=$(ask_ip "$2" "The address with the length of the network, like\n192.168.1.90/24." "$(cfg "$key")" 1) || return
 	[ -n "$ip" ] || return
-	gw=$(ask_ip "$2" "The gateway, usually the router. It is shared by the\nwired and the Wi-Fi card." "$(cfg GATEWAY)") || return
-	dns=$(ask_ip "$2" "The DNS server, usually the router as well." "$(cfg DNS)") || return
-	set_cfg "$key" "$ip" && set_cfg GATEWAY "$gw" && set_cfg DNS "$dns" && reconnect
+	# Wi-Fi has its own gateway and DNS server; until they are set, those of the wired card count
+	gw=$(cfg "${p}GATEWAY") dns=$(cfg "${p}DNS")
+	gw=$(ask_ip "$2" "The gateway, usually the router." "${gw:-$(cfg GATEWAY)}") || return
+	dns=$(ask_ip "$2" "The DNS server, usually the router as well." "${dns:-$(cfg DNS)}") || return
+	set_cfg "$key" "$ip" && set_cfg "${p}GATEWAY" "$gw" && set_cfg "${p}DNS" "$dns" && reconnect
 }
 
 network() {
